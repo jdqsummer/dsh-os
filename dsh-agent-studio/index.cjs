@@ -24,29 +24,29 @@ const DOC_VERSION = 1;
 const TOOL_ROWS = {
   pwsh: { id: 'tool-pwsh', name: '@deepseek-ai/dsh-tool-pwsh', label: 'PowerShell', platforms: ['win32'] },
   bash: { id: 'tool-bash', name: '@deepseek-ai/dsh-tool-bash', label: 'Bash', platforms: ['linux', 'darwin'] },
-  fs: { id: 'tool-fs', name: '@deepseek-ai/dsh-tool-fs', label: '文件读写' },
-  fsSearch: { id: 'tool-fs-search', name: '@deepseek-ai/dsh-tool-fs-search', label: '文件检索', config: { sampleOverCapGlobResults: false } },
-  jobs: { id: 'tool-jobs', name: '@deepseek-ai/dsh-tool-jobs', label: '后台任务' },
-  schedule: { id: 'tool-schedule', name: '@deepseek-ai/dsh-tool-schedule', label: '定时任务' },
-  todo: { id: 'tool-todo', name: '@deepseek-ai/dsh-tool-todo', label: '任务清单', config: { allowParallelInProgress: true } },
-  web: { id: 'tool-web', name: '@deepseek-ai/dsh-tool-web', label: '联网', config: { fetch: true, searchTimeoutMs: 60000 } },
-  document: { id: 'tool-document', name: '@deepseek-ai/dsh-tool-document', label: '文档解析' },
-  cordis: { id: 'tool-cordis', name: '@deepseek-ai/dsh-tool-cordis', label: 'Cordis 自省' },
-  present: { id: 'present', name: '@deepseek-ai/dsh-tool-present', label: '交付卡片' },
-  askUser: { id: 'tool-ask-user', name: '@deepseek-ai/dsh-tool-ask-user', label: '问用户' },
+  fs: { id: 'tool-fs', name: '@deepseek-ai/dsh-tool-fs', label: 'tool.fs' },
+  fsSearch: { id: 'tool-fs-search', name: '@deepseek-ai/dsh-tool-fs-search', label: 'tool.fsSearch', config: { sampleOverCapGlobResults: false } },
+  jobs: { id: 'tool-jobs', name: '@deepseek-ai/dsh-tool-jobs', label: 'tool.jobs' },
+  schedule: { id: 'tool-schedule', name: '@deepseek-ai/dsh-tool-schedule', label: 'tool.schedule' },
+  todo: { id: 'tool-todo', name: '@deepseek-ai/dsh-tool-todo', label: 'tool.todo', config: { allowParallelInProgress: true } },
+  web: { id: 'tool-web', name: '@deepseek-ai/dsh-tool-web', label: 'tool.web', config: { fetch: true, searchTimeoutMs: 60000 } },
+  document: { id: 'tool-document', name: '@deepseek-ai/dsh-tool-document', label: 'tool.document' },
+  cordis: { id: 'tool-cordis', name: '@deepseek-ai/dsh-tool-cordis', label: 'tool.cordis' },
+  present: { id: 'present', name: '@deepseek-ai/dsh-tool-present', label: 'tool.present' },
+  askUser: { id: 'tool-ask-user', name: '@deepseek-ai/dsh-tool-ask-user', label: 'tool.askUser' },
   subagent: {
     id: 'tool-subagent',
     name: '@deepseek-ai/dsh-tool-subagent',
-    label: '子智能体',
+    label: 'tool.subagent',
     config: { provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true },
   },
   subagentFork: {
     id: 'tool-subagent-fork',
     name: '@deepseek-ai/dsh-tool-subagent',
-    label: '子智能体·分叉',
+    label: 'tool.subagentFork',
     config: { provider: 'fork', toolName: 'subagent_fork' },
   },
-  subagentControl: { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', label: '子智能体控制', config: { interrupt: false } },
+  subagentControl: { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', label: 'tool.subagentControl', config: { interrupt: false } },
 };
 
 const DEFAULT_TOOLS = ['pwsh', 'fs', 'fsSearch', 'web', 'document', 'present', 'askUser', 'jobs', 'subagent'];
@@ -139,7 +139,7 @@ function emptyAgent(overrides = {}) {
     id: 'agent',
     name: '',
     description: '',
-    category: '安全',
+    category: 'code',
     tags: [],
     order: 10,
     identity: {
@@ -294,42 +294,43 @@ function check(agent, otherIds) {
   const issues = [];
   const add = (level, text, key) => issues.push({ level, text, tab: TAB_OF[key] || 'out' });
 
-  if (!agent.name.trim()) add('error', '名称还没填', 'name');
-  if (!/^[a-z][a-z0-9-]*$/.test(agent.id)) add('error', '标识 id 需小写字母开头，只能含小写字母、数字、连字符', 'id');
-  if (Array.isArray(otherIds) && otherIds.some(other => other === agent.id)) add('error', '标识 id 与其他智能体重复', 'id');
-  if (!agent.identity.prefix.trim()) add('error', '角色与边界为空，它不知道自己要做什么', 'prefix');
+  if (!agent.name.trim()) add('error', 'verdict.nameMissing', 'name');
+  if (!/^[a-z][a-z0-9-]*$/.test(agent.id)) add('error', 'verdict.idFormat', 'id');
+  if (Array.isArray(otherIds) && otherIds.some(other => other === agent.id)) add('error', 'verdict.idTaken', 'id');
+  if (!agent.identity.prefix.trim()) add('error', 'verdict.roleMissing', 'prefix');
 
   const criteria = agent.identity.criteria.map(oneLine).filter(Boolean);
-  if (criteria.length === 0) add('error', '完成判据为空，模型会自己宣布完成', 'criteria');
-  if (agent.tools.length === 0) add('error', '没有勾选任何内置工具', 'tools');
+  if (criteria.length === 0) add('error', 'verdict.criteriaMissing', 'criteria');
+  if (agent.tools.length === 0) add('error', 'verdict.toolsMissing', 'tools');
 
-  if (!agent.delivery.notes.trim()) add('warn', '交付说明为空，产物会散落在对话里', 'delivery');
-  if (!agent.tools.includes('present') && agent.delivery.notes.trim()) add('warn', '写了交付说明但没开「交付卡片」，结果无法变成卡片', 'delivery');
-  if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', '按技能集引用但一个技能都没选', 'skills');
-  if (!agent.skills.enabled && agent.skills.ids.length > 0) add('warn', `已关闭技能调用，但还引用着 ${agent.skills.ids.length} 个技能`, 'skills');
-  if (agent.mcp.mode === 'dedicated' && agent.mcp.ids.length === 0) add('info', '选了「仅本智能体」但没选 MCP 服务', 'mcp');
-  if (agent.git.enabled && !agent.git.repo.trim()) add('error', '已启用 Git 归档但仓库本地路径为空', 'git');
-  if (agent.git.enabled && agent.git.push === 'push' && !agent.git.remote.trim()) add('warn', '推送策略是「提交并推送」但远端地址为空', 'git');
-  if (agent.git.enabled && agent.git.trigger === 'deliver' && !agent.tools.includes('present')) add('warn', '归档时机是「交付时」，但没开交付卡片工具', 'git');
-  if (!agent.git.enabled) add('info', '未启用 Git 归档，产物只留在本地工作区', 'git');
-  if (agent.model.fixed && !agent.model.model.trim()) add('warn', '已开启固定模型但 model 为空', 'model');
-  if (agent.identity.complete) add('warn', '完全接管系统提示词会抑制补充约束与其他 section 指导', 'prefix');
-  if (agent.gates.permission === 'danger-full-access' && agent.gates.approval === 'never') add('warn', '全权限 + 不审批，只适合一次性任务', 'gates');
-  if (!agent.gates.planMode && !agent.gates.guard) add('warn', '既没有计划审批也没有循环卫生', 'gates');
+  if (!agent.delivery.notes.trim()) add('warn', 'verdict.deliveryMissing', 'delivery');
+  if (!agent.tools.includes('present') && agent.delivery.notes.trim()) add('warn', 'verdict.presentOff', 'delivery');
+  if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', 'verdict.skillPackEmpty', 'skills');
+  if (!agent.skills.enabled && agent.skills.ids.length > 0) add('warn', 'verdict.skillOffButRefs', 'skills', { n: agent.skills.ids.length });
+  if (agent.mcp.mode === 'dedicated' && agent.mcp.ids.length === 0) add('info', 'verdict.mcpEmpty', 'mcp');
+  if (agent.git.enabled && !agent.git.repo.trim()) add('error', 'verdict.gitRepoEmpty', 'git');
+  if (agent.git.enabled && agent.git.push === 'push' && !agent.git.remote.trim()) add('warn', 'verdict.gitRemoteEmpty', 'git');
+  if (agent.git.enabled && agent.git.trigger === 'deliver' && !agent.tools.includes('present')) add('warn', 'verdict.triggerNeedsPresent', 'git');
+  if (!agent.git.enabled) add('info', 'verdict.gitOff', 'git');
+  if (agent.model.fixed && !agent.model.model.trim()) add('warn', 'verdict.modelEmpty', 'model');
+  if (agent.identity.complete) add('warn', 'verdict.completeWarn', 'prefix');
+  if (agent.gates.permission === 'danger-full-access' && agent.gates.approval === 'never') add('warn', 'verdict.dangerNever', 'gates');
+  if (!agent.gates.planMode && !agent.gates.guard) add('warn', 'verdict.noGate', 'gates');
 
   const capabilityCount = agent.tools.length + (agent.skills.enabled ? agent.skills.ids.length : 0);
   const min = [
-    { key: '名称', sub: agent.name ? '' : '必填', ok: Boolean(agent.name), tab: 'identity' },
-    { key: '角色与边界', sub: agent.identity.prefix.trim() ? '' : '必填', ok: Boolean(agent.identity.prefix.trim()), tab: 'identity' },
-    { key: '完成判据', sub: criteria.length ? `${criteria.length} 条` : '必填', ok: criteria.length > 0, tab: 'task' },
-    { key: '模型', sub: agent.model.fixed ? agent.model.model || '未填' : '继承默认', ok: !agent.model.fixed || Boolean(agent.model.model), tab: 'identity' },
+    { key: 'field.name', sub: agent.name ? '' : 'min.required', ok: Boolean(agent.name), tab: 'identity' },
+    { key: 'field.role', sub: agent.identity.prefix.trim() ? '' : 'min.required', ok: Boolean(agent.identity.prefix.trim()), tab: 'identity' },
+    { key: 'field.criteria', sub: criteria.length ? 'min.criteriaCount' : 'min.required', subParams: criteria.length ? { n: criteria.length } : undefined, ok: criteria.length > 0, tab: 'task' },
+    { key: 'field.model', sub: agent.model.fixed ? agent.model.model || 'min.modelEmpty' : 'min.inherit', ok: !agent.model.fixed || Boolean(agent.model.model), tab: 'identity' },
     {
-      key: '能力',
-      sub: agent.skills.enabled ? `${agent.skills.ids.length} 技能 · ${agent.tools.length} 工具` : `${agent.tools.length} 工具`,
+      key: 'min.capability',
+      sub: agent.skills.enabled ? 'min.capsCount' : 'min.toolsOnly',
+    subParams: agent.skills.enabled ? { skills: agent.skills.ids.length, tools: agent.tools.length } : { tools: agent.tools.length },
       ok: capabilityCount > 0,
       tab: 'caps',
     },
-    { key: '交付说明', sub: agent.delivery.notes.trim() ? '' : '必填', ok: Boolean(agent.delivery.notes.trim()), tab: 'out' },
+    { key: 'field.delivery', sub: agent.delivery.notes.trim() ? '' : 'min.required', ok: Boolean(agent.delivery.notes.trim()), tab: 'out' },
   ];
   const errors = issues.filter(issue => issue.level === 'error');
   return { issues, errors, min, ready: errors.length === 0 && min.every(item => item.ok) };
@@ -605,7 +606,7 @@ function readBody(req, limit = 512 * 1024) {
     req.on('data', (chunk) => {
       size += chunk.length;
       if (size > limit) {
-        reject(new Error('请求体过大'));
+        reject(new Error('error.bodyTooLarge'));
         req.destroy();
         return;
       }
@@ -617,7 +618,7 @@ function readBody(req, limit = 512 * 1024) {
       try {
         resolve(JSON.parse(text));
       } catch {
-        reject(new Error('请求体不是合法 JSON'));
+        reject(new Error('error.bodyNotJson'));
       }
     });
     req.on('error', reject);
@@ -663,7 +664,7 @@ function apply(ctx, config = {}) {
    * broken diagnostic instead of throwing, so the roster stays readable either way. */
   async function declare(agent) {
     const service = registry();
-    if (!service) return { declared: false, reason: 'agentPresets 服务不可用' };
+    if (!service) return { declared: false, reason: 'error.presetsUnavailable' };
     const previous = managers.get(agent.id);
     if (previous) {
       managers.delete(agent.id);
@@ -673,7 +674,7 @@ function apply(ctx, config = {}) {
         // A stale disposer must not block the replacement declaration.
       }
     }
-    if (disposed) return { declared: false, reason: '插件已卸载' };
+    if (disposed) return { declared: false, reason: 'error.pluginDisposed' };
     try {
       const unregister = await service.register(buildDefinition(agent, mcpManager()));
       if (typeof unregister === 'function') managers.set(agent.id, unregister);
@@ -758,7 +759,7 @@ function apply(ctx, config = {}) {
     const ids = listDocs().map(agent => agent.id).filter(id => id !== incoming.id);
     const verdict = check(incoming, ids);
     if (verdict.errors.length > 0) {
-      return { ok: false, error: '还有必填项没完成', issues: verdict.issues, min: verdict.min, tab: verdict.errors[0].tab };
+      return { ok: false, error: 'error.minIncomplete', issues: verdict.issues, min: verdict.min, tab: verdict.errors[0].tab };
     }
     saveDoc(incoming);
     const pack = exportSkillPack(incoming, library());
@@ -779,7 +780,7 @@ function apply(ctx, config = {}) {
 
   async function duplicate(id) {
     const source = listDocs().find(item => item.id === id);
-    if (!source) return { ok: false, error: '找不到这个智能体' };
+    if (!source) return { ok: false, error: 'error.agentNotFound' };
     const taken = new Set(listDocs().map(agent => agent.id));
     let suffix = 2;
     let nextId = `${id}-copy`;
@@ -832,13 +833,13 @@ function apply(ctx, config = {}) {
         try {
           await booted;
           if (route === '/state' || route === '/') {
-            if (req.method !== 'GET') return send(res, 405, { ok: false, error: '只支持 GET' });
+            if (req.method !== 'GET') return send(res, 405, { ok: false, error: 'error.onlyGet' });
             return send(res, 200, { ok: true, ...(await state()) });
           }
           if (route === '/agent' && req.method === 'GET') {
             const id = url.searchParams.get('id') || '';
             const agent = listDocs().find(item => item.id === id);
-            if (!agent) return send(res, 404, { ok: false, error: '找不到这个智能体' });
+            if (!agent) return send(res, 404, { ok: false, error: 'error.agentNotFound' });
             const ids = listDocs().map(item => item.id).filter(id => id !== agent.id);
             return send(res, 200, { ok: true, agent, ...check(agent, ids) });
           }
@@ -849,15 +850,15 @@ function apply(ctx, config = {}) {
           }
           if (route === '/delete' && req.method === 'POST') {
             const body = await readBody(req);
-            if (!body || typeof body.id !== 'string') return send(res, 422, { ok: false, error: '缺少 id' });
+            if (!body || typeof body.id !== 'string') return send(res, 422, { ok: false, error: 'error.missingId' });
             return send(res, 200, await remove(body.id));
           }
           if (route === '/duplicate' && req.method === 'POST') {
             const body = await readBody(req);
-            if (!body || typeof body.id !== 'string') return send(res, 422, { ok: false, error: '缺少 id' });
+            if (!body || typeof body.id !== 'string') return send(res, 422, { ok: false, error: 'error.missingId' });
             return send(res, 200, await duplicate(body.id));
           }
-          return send(res, 404, { ok: false, error: `未知接口：${route}` });
+          return send(res, 404, { ok: false, error: 'error.unknownRoute', params: { route } });
         } catch (error) {
           ctx.logger?.warn?.(`[agent-studio] ${route} failed: ${String(error)}`);
           return send(res, 500, { ok: false, error: error instanceof Error ? error.message : String(error) });

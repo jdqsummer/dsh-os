@@ -64,9 +64,12 @@
 
 ## 本地化与文档
 
+- 界面文案全部走 `ctx.locale`：插件在 `apply` 里 `ctx.locale.register('agentStudio', { zh, en })` 注册命名空间，双语字典内联在 `client.js` 顶部（client 是单文件 bundle，读不到外部 JSON），`main` 槽位注册时声明 `locale: 'agentStudio'`，组件从 props 拿到 `t(key, params)`。
+- 宿主也会返回文案：校验 issue、最小集六项、全部 HTTP 错误都以 `agentStudio.*` 的 key 形式交给前端，前端统一 `t()`；`request()` 层会对 `error.` / `verdict.` / `min.` 前缀的 payload 自动翻译，调用方不用关心。
+- 分类（`category`）存稳定 slug（`code` / `research` / `content` / `office` / `security`），标签按语言渲染。兼容旧文档：若存的是当时语言的文案（如「内容」/「Content」），前端按两份字典反查成 slug。
+- 有意不翻译的三处：写进系统提示词的人设模板（`personaPrefix` 拼的「本次任务目标：」「交付前必须逐条自查…」）、宿主 `logger.warn` 日志、复制品的「副本」后缀——它们属于提示词或数据，不随界面语言变化。
 - `locale/zh.json`、`locale/en.json`：插件市场里这个条目的标题与一句话描述，`meta.detail` 指向长文档。
 - `docs/DETAIL.md`：长文档，插件页「概述」tab 直接渲染它，`README.md` 的定位是给开发者看装法。
-- 界面文案当前硬编码中文（`client.js` 里没有接 `locale` 仓储），改语言需要改代码；`locale` 只覆盖插件元信息。
 
 ## 已知边界
 

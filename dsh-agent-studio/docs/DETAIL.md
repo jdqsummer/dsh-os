@@ -111,6 +111,17 @@
 
 返回码：405 方法不对、422 校验失败或缺参数、404 找不到、500 内部错误（同时 `logger.warn`）。
 
+## 界面多语言
+
+界面文案不硬编码，全部走 DSH 的客户端 locale 服务：
+
+- 插件在 `apply` 里 `ctx.locale.register('agentStudio', DICT)`，`DICT` 是内联在 `client.js` 顶部的 `{ zh, en }` 双语字典。内联而不是放 `locale/*.json`：client 插件由 `__ModuleLoader__` 单文件加载，读不到外部资源。`locale/zh.json`、`locale/en.json` 仍只承担插件市场的标题与描述。
+- `main` 槽位注册时声明 `locale: 'agentStudio'`，框架把该命名空间的 `t(key, params)` 注进组件 props；组件首行把它绑到模块级转发器，子树渲染时读到的就是当前语言的 `t`。`{name}` 形式的占位由 `t` 自己替换。
+- 模块级常量（tab 标签、类别选项）必须惰性求值（`tabLabels()`、`categoryOptions()`），否则在加载期就被固化成 key。
+- 宿主也返回文案：校验 issue、最小集六项、13 个工具行的 label、全部 HTTP 错误都以 key 交付（`verdict.*` / `min.*` / `tool.*` / `error.*`），前端渲染时 `t(issue.key, issue.params)`。`request()` 层会对带这些前缀的 `payload.error` 自动翻译，调用方不必关心。
+- 类别存**稳定 slug**（`code`、`research`、`content`、`office`、`security`），标签按当前语言渲染；旧文档若存的是当时语言的文案，前端用两份字典反查出 slug，筛选、下拉、图标都据此判断，切换语言不会失配。
+- 三处有意不翻译：拼进系统提示词的人设模板、宿主 `logger.warn` 日志、复制品的「副本」后缀。它们属于提示词或数据，应与交付语言一致而不是跟随界面。
+
 ## 页面注册
 
 - `agents.studio`：本插件自己的列表/编辑页，占 `main` slot。
