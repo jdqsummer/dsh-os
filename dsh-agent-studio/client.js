@@ -155,7 +155,11 @@ window.__ModuleLoader__.load({
       "mcp.empty": "mcp-manager 里还没有登记服务器。",
       "mcp.groupBuiltin": "内置 MCP",
       "mcp.groupCustom": "自定义 MCP",
-      "mcp.builtinNote": "内置 MCP 由连接器插件注册，只读：共享模式下对所有智能体可见，专属模式不能单独挂载。",
+      "mcp.builtinNote": "内置 MCP 由连接器插件注册，配置与授权都在插件页完成，这里不逐条列出。",
+      "mcp.builtinEntryTitle": "内置 MCP 由连接器插件提供",
+      "mcp.builtinEntryDesc": "已登记 {n} 个内置服务：{names}。授权、启停与账号统一在插件页的「连接器」分组里完成，本页不提供单独挂载。",
+      "mcp.builtinEntryEmpty": "本机还没有插件注册内置 MCP。到插件页的「连接器」分组安装 Notion、腾讯文档这类连接器并完成授权即可。",
+      "mcp.builtinEntryAction": "去插件页配置",
       "mcp.badgeBuiltin": "内置",
       "mcp.builtinLocked": "内置 MCP 归属插件，不能单独挂到本智能体",
       "mcp.customEmpty": "自定义 MCP 还没有登记。",
@@ -425,7 +429,11 @@ window.__ModuleLoader__.load({
       "mcp.configured": " · configured",
       "mcp.groupBuiltin": "Built-in MCP",
       "mcp.groupCustom": "Custom MCP",
-      "mcp.builtinNote": "Built-in MCP is registered by connector plugins and is read-only: shared mode makes it visible to every agent, dedicated mode cannot mount it per agent.",
+      "mcp.builtinNote": "Built-in MCP is registered by connector plugins; configuration and authorization live on the Plugins page, so they are not listed here.",
+      "mcp.builtinEntryTitle": "Built-in MCP comes from connector plugins",
+      "mcp.builtinEntryDesc": "{n} built-in services registered: {names}. Authorization, enablement and accounts are handled in the Connectors group on the Plugins page; they cannot be mounted on one agent here.",
+      "mcp.builtinEntryEmpty": "No plugin has registered a built-in MCP server on this machine. Install a connector such as Notion or Tencent Docs from the Connectors group on the Plugins page and authorize it there.",
+      "mcp.builtinEntryAction": "Open the Plugins page",
       "mcp.badgeBuiltin": "built-in",
       "mcp.builtinLocked": "Built-in MCP belongs to its plugin and cannot be mounted on this agent alone",
       "mcp.customEmpty": "No custom MCP registered yet.",
@@ -1002,7 +1010,7 @@ window.__ModuleLoader__.load({
 
     function EditorView({
       draft, setDraft, meta, others, savedAt, busy, banner, onCloseBanner, tab, setTab, onBack, onSave,
-      onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote,
+      onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote, openPlugins,
     }) {
       const builtinSkillIds = ((meta && meta.skills) || [])
         .filter(item => item.source === 'builtin')
@@ -1628,24 +1636,36 @@ window.__ModuleLoader__.load({
                         }),
                       }),
                     ),
-                    pickGroup(
-                      'builtin',
-                      t('mcp.groupBuiltin'),
-                      t('mcp.builtinNote'),
-                      builtinMcps,
-                      t('mcp.empty'),
-                      server => pickCard({
-                        key: server.name,
-                        on: draft.mcp.ids.includes(server.name),
-                        // A plugin registration has no client config to copy, so it can be shared
-                        // through mcp-manager but never mounted on one agent.
-                        disabled: true,
-                        locked: t('mcp.builtinLocked'),
-                        name: server.name,
-                        code: server.transport,
-                        tag: t('mcp.badgeBuiltin'),
-                        desc: t('mcp.status', { status: server.status, configured: '' }),
-                      }),
+                    h(
+                      'section',
+                      { key: 'builtin', className: 'ags-pick-group' },
+                      h(
+                        'div',
+                        { className: 'ags-group-head' },
+                        h('span', { className: 'ags-group-title' }, t('mcp.groupBuiltin')),
+                        h('span', { className: 'ags-group-count' }, String(builtinMcps.length)),
+                      ),
+                      h('div', { className: 'ags-group-note' }, t('mcp.builtinNote')),
+                      h(
+                        'div',
+                        { className: 'ags-connector-entry' },
+                        h(
+                          'div',
+                          { className: 'ags-connector-body' },
+                          h('h4', null, t('mcp.builtinEntryTitle')),
+                          h('p', null, builtinMcps.length === 0
+                            ? t('mcp.builtinEntryEmpty')
+                            : t('mcp.builtinEntryDesc', {
+                              n: builtinMcps.length,
+                              names: builtinMcps.map(server => server.name).join(' · '),
+                            })),
+                        ),
+                        h('button', {
+                          type: 'button',
+                          className: 'ags-btn ags-btn-primary ags-connector-action',
+                          onClick: () => { if (typeof openPlugins === 'function') openPlugins(); },
+                        }, t('mcp.builtinEntryAction')),
+                      ),
                     ),
                   ),
                 ),
@@ -1891,7 +1911,7 @@ window.__ModuleLoader__.load({
     /** Survives remounts of the page so a tab switch never flashes the loading copy. */
     const cache = { data: null };
 
-    function AgentStudioPage({ startConversation, t: translate }) {
+    function AgentStudioPage({ startConversation, openPlugins, t: translate }) {
       // The framework seat for the `agentStudio` namespace; rebound on every render so a locale
       // switch re-translates the whole subtree.
       if (translate) t = translate;
@@ -2081,6 +2101,7 @@ window.__ModuleLoader__.load({
             menuOpen,
             setMenuOpen,
             presetNote,
+            openPlugins,
           }),
           toast ? h('div', { className: 'ags-toast', role: 'status' }, toast) : null,
         );
@@ -2288,6 +2309,13 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
 .ags-pick[data-off="true"]:hover { border-color: var(--dsw-alias-border-l3); }
 .ags-inline-note { margin: 8px 0 10px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-1); font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 
+/* Built-in MCP entry: one surface pointing at the Plugins page instead of read-only rows. */
+.ags-connector-entry { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); }
+.ags-connector-body { flex: 1 1 260px; min-width: 0; }
+.ags-connector-body h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.ags-connector-body p { margin: 0; font-size: 11px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
+.ags-connector-action { flex: 0 0 auto; }
+
 .ags-path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; padding: 8px 10px; border-radius: 9px; border: 1px dashed var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-secondary); word-break: break-all; }
 
 .ags-chips { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -2335,6 +2363,17 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
         }
       };
 
+      // Built-in MCP entries belong to connector plugins: they are authorized and toggled on the
+      // Plugins page (`panel` key `plugins`), which is also where each connector shows its account
+      // card, so the editor points there instead of listing rows it cannot touch.
+      const openPlugins = () => {
+        try {
+          ctx.layout.selectPanel('plugins');
+        } catch (error) {
+          console.warn('[agent-studio] the plugins page could not be opened', error);
+        }
+      };
+
       // Two panel keys, one component. `domains.agents` shadows the read-only preset browser
       // shipped by @local/dsh-sidebar-domains (lower priority renders inside a keyed cell), so
       // the sidebar entry for agents lands on this page; `agents.studio` stays as a direct key for
@@ -2344,7 +2383,7 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
         key,
         priority,
         locale: NS,
-        inject: () => ({ startConversation }),
+        inject: () => ({ startConversation, openPlugins }),
       }, AgentStudioPage));
       registerPage(SHADOW_KEY, -1);
       registerPage(MAIN_KEY, 0);

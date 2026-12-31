@@ -118,7 +118,11 @@ window.__ModuleLoader__.load({
         'mcp.customEmptyHint': '点「新增服务器」登记一个 stdio 命令或 Streamable HTTP 端点，保存后写进 profile 配置，所有智能体都能引用。',
         'mcp.builtinEmpty': '当前没有插件注册的内置 MCP 服务器',
         'mcp.builtinEmptyHint': '插件通过 ctx.mcpManager.register() 注册的托管 MCP 服务会出现在这里，例如 Notion、Linear、腾讯文档这类走 OAuth 的连接器。',
-        'mcp.builtinNote': '内置 MCP 由插件通过 MCP 管理器注册，随插件启停，这里是只读视图。',
+        'mcp.builtinNote': '内置 MCP 由插件注册、随插件启停，配置与授权都在插件页；这里不逐条列出。',
+        'mcp.builtinEntryTitle': '内置 MCP 由连接器插件提供',
+        'mcp.builtinEntryDesc': '已登记 {n} 个内置服务：{names}。授权、启停、账号都在插件页的「连接器」分组里完成。',
+        'mcp.builtinEntryEmpty': '本机还没有插件注册内置 MCP。到插件页的「连接器」分组安装 Notion、腾讯文档这类连接器并完成授权即可。',
+        'mcp.builtinEntryAction': '去插件页配置',
         'mcp.builtinReadonly': '内置 MCP 由插件注册，不能在这里修改或删除；要停用请到插件页操作。',
         'mcp.failed': 'MCP 列表读取失败',
         'mcp.stdio': '本地进程（stdio）',
@@ -282,7 +286,11 @@ window.__ModuleLoader__.load({
         'mcp.customEmptyHint': 'Use New server to register a stdio command or a Streamable HTTP endpoint; it is written to the profile configuration and every agent can reference it.',
         'mcp.builtinEmpty': 'No built-in MCP server registered by a plugin',
         'mcp.builtinEmptyHint': 'Hosted MCP servers that plugins register through ctx.mcpManager.register() show up here, for example OAuth-based connectors such as Notion, Linear and Tencent Docs.',
-        'mcp.builtinNote': 'Built-in MCP services are registered by plugins through the MCP manager and follow the plugin lifetime; this view is read-only.',
+        'mcp.builtinNote': 'Built-in MCP services are registered by plugins and follow the plugin lifetime; configuration and authorization live on the Plugins page, so they are not listed here.',
+        'mcp.builtinEntryTitle': 'Built-in MCP comes from connector plugins',
+        'mcp.builtinEntryDesc': '{n} built-in services registered: {names}. Authorization, enablement and accounts are handled in the Connectors group on the Plugins page.',
+        'mcp.builtinEntryEmpty': 'No plugin has registered a built-in MCP server on this machine. Install a connector such as Notion or Tencent Docs from the Connectors group on the Plugins page and authorize it there.',
+        'mcp.builtinEntryAction': 'Open the Plugins page',
         'mcp.builtinReadonly': 'Built-in MCP is registered by a plugin and cannot be changed or deleted here; disable it from the plugin page.',
         'mcp.failed': 'The MCP list could not be loaded',
         'mcp.stdio': 'Local process (stdio)',
@@ -892,6 +900,30 @@ window.__ModuleLoader__.load({
       return h(Badge, { kind }, t(key));
     }
 
+    // Built-in MCP is not a list to browse: every entry belongs to a connector plugin and is
+    // authorized, toggled and signed in on the Plugins page (`panel` key `plugins`). One entry
+    // card that jumps there beats N rows nobody can act on here.
+    function BuiltinMcpEntry({ rows, onOpen }) {
+      const names = rows.map(row => row.name);
+      return h(
+        'div',
+        { className: 'sl-connector-entry' },
+        h(
+          'div',
+          { className: 'sl-connector-body' },
+          h('h3', null, t('mcp.builtinEntryTitle')),
+          h('p', null, names.length === 0
+            ? t('mcp.builtinEntryEmpty')
+            : t('mcp.builtinEntryDesc', { n: names.length, names: names.join(' · ') })),
+        ),
+        h('button', {
+          type: 'button',
+          className: 'sl-btn sl-btn-primary sl-connector-action',
+          onClick: () => onOpen(),
+        }, h(Icon, { name: 'arrow', size: 14 }), ' ', t('mcp.builtinEntryAction')),
+      );
+    }
+
     function McpCard({ row, onEdit, onDelete }) {
       const transport = row.transport === 'streamable-http' || row.transport === 'http' ? 'http' : 'stdio';
       const builtin = row.kind === 'builtin';
@@ -1089,7 +1121,7 @@ window.__ModuleLoader__.load({
 
     /* ───────────── page ───────────── */
 
-    function SkillLibraryPage({ t: translate }) {
+    function SkillLibraryPage({ t: translate, openPlugins }) {
       if (translate) t = translate;
       const [data, setData] = useState({ skills: [], mcps: [], meta: null });
       const [phase, setPhase] = useState('loading');
@@ -1353,16 +1385,7 @@ window.__ModuleLoader__.load({
                           h('span', { className: 'sl-group-count' }, builtinMcps.length),
                           h('span', { className: 'sl-group-note' }, t('mcp.builtinNote')),
                         ),
-                        builtinMcps.length === 0
-                          ? h('div', { className: 'sl-empty-tile sl-empty-tight' },
-                            h('h2', null, t('mcp.builtinEmpty')),
-                            h('p', null, t('mcp.builtinEmptyHint')))
-                          : h('div', { className: 'sl-mcp-grid' }, ...builtinMcps.map(row => h(McpCard, {
-                            key: row.name,
-                            row,
-                            onEdit: item => setMcpEditor({ row: item }),
-                            onDelete: () => undefined,
-                          }))),
+                        h(BuiltinMcpEntry, { rows: builtinMcps, onOpen: openPlugins }),
                       ),
                     ),
                   h('p', { className: 'sl-foot' }, t('page.hint')),
@@ -1519,6 +1542,13 @@ window.__ModuleLoader__.load({
 .sl-empty-tight p { margin-bottom: 0; font-size: 12px; }
 .sl-mcp-card[data-kind="builtin"] { background: var(--dsw-alias-bg-layer-2); }
 
+/* Built-in MCP entry: one surface that points at the Plugins page instead of listing rows. */
+.sl-connector-entry { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 14px; background: var(--dsw-alias-bg-layer-1); }
+.sl-connector-body { flex: 1 1 320px; min-width: 0; }
+.sl-connector-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary); }
+.sl-connector-body p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
+.sl-connector-action { flex: 0 0 auto; }
+
 .sl-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; background: rgba(0,0,0,.42); }
 .sl-drawer { display: flex; flex-direction: column; width: min(760px, 100%); height: 100%; background: var(--dsw-alias-bg-base); border-left: 1px solid var(--dsw-alias-border-l2); }
 .sl-drawer-narrow { width: min(560px, 100%); }
@@ -1589,6 +1619,16 @@ window.__ModuleLoader__.load({
 
       ctx.effect(() => ctx.locale.register(NS, DICT), 'skill-library: dictionaries');
 
+      // Built-in MCP rows are owned by connector plugins, so the only useful action here is a jump
+      // to the Plugins page (`panel` key `plugins`), where each connector exposes its account card.
+      const openPlugins = () => {
+        try {
+          ctx.layout.selectPanel('plugins');
+        } catch (error) {
+          console.warn('[skill-library] the plugins page could not be opened', error);
+        }
+      };
+
       // `domains.skills` is the sidebar entry for the skill library; a lower priority renders
       // inside that key's cell, so this page replaces the read-only list shipped by
       // @local/dsh-sidebar-domains. `skills.library` stays as a direct key for profiles without it.
@@ -1597,7 +1637,7 @@ window.__ModuleLoader__.load({
         key,
         priority,
         locale: NS,
-        inject: () => ({}),
+        inject: () => ({ openPlugins }),
       }, SkillLibraryPage));
       registerPage(PAGE_KEY, -1);
       registerPage('skills.library', 0);

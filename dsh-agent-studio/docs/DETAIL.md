@@ -31,7 +31,7 @@
 
 1. **身份**：名称、标识 id（小写字母开头，只能含小写字母/数字/连字符，保存后作为 preset id）、用途说明、类别、业务标签、角色与边界（写进 `persona.prefix`）、补充约束（写进 `persona.suffix`）、完全接管系统提示词、模型（默认继承会话选择；固定后写 `provider` / `model` / `reasoningEffort`）。
 2. **任务**：目标陈述（拼进 persona 前缀的「本次任务目标」）、完成判据（逐条列出，要求模型交付前自查，未满足不能宣布完成）。
-3. **技能与工具**：内置工具行（按平台过滤，Windows 上不出现 Bash）、技能引用（关闭 / 按技能集引用 / 整库挂载、是否连同原生技能根一起挂、从技能库勾选，列表按「自定义技能 / 原生技能」两组）、技能集目录（保存时生成）、MCP 挂载（共享全局 / 仅本智能体，列表按「自定义 MCP / 内置 MCP」两组；仅本智能体时按名称生成 `dsh-mcp-client` 行）。
+3. **技能与工具**：内置工具行（按平台过滤，Windows 上不出现 Bash）、技能引用（关闭 / 按技能集引用 / 整库挂载、是否连同原生技能根一起挂、从技能库勾选，列表按「自定义技能 / 原生技能」两组）、技能集目录（保存时生成）、MCP 挂载（共享全局 / 仅本智能体，列表分「自定义 MCP」卡片组与「内置 MCP」入口卡；仅本智能体时按名称生成 `dsh-mcp-client` 行）。
 4. **产物与门禁**：交付说明（拼进 persona 的「交付方式」）、改动留痕（启用 diff 呈现）、Git 归档（仓库本地路径、远端、分支、产物子目录、提交信息模板、推送策略、触发时机、凭据来源）、门禁（权限档、审批、计划模式、任务清单、目标驱动、循环卫生、上下文压缩与阈值、进度可见）。
 
 页顶有「最小可交付集 N/6」引导条，tab 行尾常驻同一个计数。**校验不随打字触发，统一收到保存动作**：保存时若有 error，直接跳到第一个出错项所在 tab 并高亮该字段；warn 与 info 不阻断，只作为提示列出。
@@ -70,7 +70,7 @@
 - **自定义技能**：只扫 `$DSH_HOME/skills`（默认 `~/.dsh/skills`），origin `user-dsh`，可增删改。
 - **原生技能**：随安装提供，只读。根依次是 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills` 与 `packages/skill/skill-office/assets`；每个根做存在性检查，缺了就跳过。
 - **自定义 MCP**：`mcp-manager` 里 `configured: true` 的条目，可在「仅本智能体」模式下单独生成 `dsh-mcp-client` 行。
-- **内置 MCP**：`configured: false` 的插件注册项（如连接器包 `register()` 进来的服务）。它没有可复制的客户端配置，所以共享模式下全局可见、专属模式下不可选，宿主保存时按名单拒绝（`error.mcpBuiltinDedicated`），不会静默存成一份更短的清单。
+- **内置 MCP**：`configured: false` 的插件注册项（如连接器包 `register()` 进来的服务）。它没有可复制的客户端配置，所以共享模式下全局可见、专属模式下不可选，宿主保存时按名单拒绝（`error.mcpBuiltinDedicated`），不会静默存成一份更短的清单。编辑器不逐条渲染这些条目——它们的授权、启停和账号都在插件页的「连接器」分组，页面只给一张入口卡和「去插件页配置」按钮，点了走 `ctx.layout.selectPanel('plugins')`。
 
 配置项 `skillRoots` 仍可作为额外根（origin 标 `custom-root`），但不硬编码任何目录。
 
