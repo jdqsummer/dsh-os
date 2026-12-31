@@ -1,52 +1,126 @@
-# 侧边栏域
+# 智能体工作室
 
-把 DSH 的左侧栏从“分区 + 子项”升级为“域”的两级导航：一级域可点击进入自己的概览页，二级入口位于域下方，并绑定到某个页面。
+在 DSH 里新建和管理**业务智能体**：每个智能体是一份 JSON 文档，保存时被翻译成真正的 `@deepseek-ai/dsh-agent-preset` 声明，立即出现在新会话的预设选择器里，不需要重启 Host。
 
-## 结构
+它解决的是同一个模型"干什么都像同一个助手"的问题：把角色、判据、工具、技能、交付方式和门禁写成一套可复用的配置，让一个智能体每次开工都从同样的约束出发。
 
-默认结构（首次安装或「恢复默认」后）：
+## 界面
 
-- **工作台**：对话、任务看板、自动化任务、上下文洞察。
-- **能力编排**：智能体、技能库、工作流。
-- **资源与工具**：插件广场、自定义侧边栏。
+### 列表页
 
-保存的配置优先于默认结构：一级域与二级入口都可以增删改名，因此上表只是种子。
+卡片列表，每张卡片是一个智能体：
 
-点击一级域会打开该域的概览页；概览页中的入口卡片与侧边栏二级入口打开同一个目标页面。例外有两个：**对话** 直接开始一个新对话，需要继续旧对话时使用会话顶部的 **历史会话**；**自定义侧边栏** 打开导航编辑器。
+- 名称、用途说明、类别、业务标签、标识 id 与最近更新时间；
+- 技能数与工具数；
+- 「用它开始」直接以这个智能体开一个新会话；「查看智能体」进入编辑页。
 
-## 可自定义
+徽标就是可用性判据，四种状态：
 
-在 **资源与工具 → 自定义侧边栏** 打开编辑器（任意域概览页右上角、窄屏左栏顶部的调节图标也能打开），可以：
+| 徽标 | 含义 |
+| --- | --- |
+| 可交付 | 校验通过（无 error，最小可交付集 6 项全绿）且 preset 已注册 |
+| 未注册 | preset 注册失败，悬停看失败原因；宿主日志同步 `warn` |
+| 装配失败 | preset 已注册但 registry 报 `broken`，悬停看诊断 |
+| 草稿 | 还有必填项没填 |
 
-- 新建、改名、换图标、排序、显隐、删除一级目录（1—8 个，至少 1 个显示中）；
-- 在每个域下新建、改名、排序、显隐、删除二级入口（每域 ≤10 个）；
-- 把二级入口绑定到目标页面：内置页面与原生页面从下拉选择，插件页填它注册的 `main` slot key；
-- 一键恢复默认结构。
+顶部有搜索（名称、分类、负责人、标签）、按状态筛选（全部 / 可交付 / 草稿）、按类别筛选。页脚显示文档目录、技能库数量与已登记的 MCP 数量。
 
-同层不重名、名称 ≤12 字、同一个目标页面不能被重复绑定、「自定义侧边栏」入口不可删除；不满足时面板底部给出原因，改动仍然即时生效。自定义结果保存在当前浏览器（`localStorage`，键 `dsh.sidebarDomains.config.v2`），v1 配置会自动迁移。自定义不改变 DSH 原生的设置面板、折叠行为，也不卸载其他插件。会话顶部提供 **历史会话** 与 **新建对话** 两个全局入口。
+### 编辑页
 
-## 实现要点
+新建与编辑共用一套表单，分四个 tab，右上角「更多操作」放低频动作（复制这个智能体、用它开始任务、删除）。
 
-- 所有一级域共用一个 `main` slot key（`domains.overview`），当前展示哪个域由 store 的 `activeDomain` 决定；因此新建目录不需要预先注册 slot key。
-- `ctx.layout.selectPanel(key)` 会校验实时 `main` 注册表，未注册的 key 会抛错，`openTarget` 捕获后回退到概览页。
-- 本插件只定义结构与绑定，页面内容由各插件自己注册；可用页面清单是静态的内置 + 原生列表，插件页用「自定义 key」。
+1. **身份**：名称、标识 id（小写字母开头，只能含小写字母/数字/连字符，保存后作为 preset id）、用途说明、类别、业务标签、角色与边界（写进 `persona.prefix`）、补充约束（写进 `persona.suffix`）、完全接管系统提示词、模型（默认继承会话选择；固定后写 `provider` / `model` / `reasoningEffort`）。
+2. **任务**：目标陈述（拼进 persona 前缀的「本次任务目标」）、完成判据（逐条列出，要求模型交付前自查，未满足不能宣布完成）。
+3. **技能与工具**：内置工具行（按平台过滤，Windows 上不出现 Bash）、技能引用（关闭 / 按技能集引用 / 整库挂载、是否额外扫描用户与项目根、从技能库勾选）、技能集目录（保存时生成）、MCP 挂载（共享全局 / 仅本智能体，仅本智能体时按名称生成 `dsh-mcp-client` 行）。
+4. **产物与门禁**：交付说明（拼进 persona 的「交付方式」）、改动留痕（启用 diff 呈现）、Git 归档（仓库本地路径、远端、分支、产物子目录、提交信息模板、推送策略、触发时机、凭据来源）、门禁（权限档、审批、计划模式、任务清单、目标驱动、循环卫生、上下文压缩与阈值、进度可见）。
 
-## 页面说明
+页顶有「最小可交付集 N/6」引导条，tab 行尾常驻同一个计数。**校验不随打字触发，统一收到保存动作**：保存时若有 error，直接跳到第一个出错项所在 tab 并高亮该字段；warn 与 info 不阻断，只作为提示列出。
 
-- 对话：直接开始一个新对话；如果已有可复用的空白对话会优先复用它。
-- 历史会话：从会话顶部的“历史会话”打开，按最近更新时间浏览、搜索并继续旧对话。
-- 任务看板：保存在当前浏览器的三列个人任务板。
-- 自动化任务：打开 DSH 原生的自动化任务页面。
-- 上下文洞察：汇总当前会话、工作区和本地任务的运行概况。
-- 智能体：读取当前环境中可用的智能体，并可用指定智能体新建对话。
-- 技能库：读取最近对话可用的技能，并可将技能带入新对话。
-- 工作流：保存常用指令为模板，一键在新对话中启动。
-- 插件广场：打开 DSH 原生的插件管理页面。
-- 自定义侧边栏：打开导航编辑器，增删改两级目录并绑定目标页面。
+最小可交付集六项：名称、角色与边界、完成判据、模型（继承或已填）、能力（至少一个技能或工具）、交付说明。
+
+## 保存流水线
+
+`POST /api/agent-studio/save` 依次做四件事，任一步失败都会体现在返回值里：
+
+1. `normalizeAgent()` 把提交上来的文档按当前结构收拢，不信任任何字段（类型不对就退回默认值，未知工具 key 直接丢弃）。
+2. `check()` 校验；有 error 返回 422，附带 `issues`、`min` 与首个出错项所在 `tab`，**此时不写盘、不注册**。
+3. 写文档到 `~/.dsh/agent-studio/agents/<id>.json`（先写临时文件再 rename，避免半截文件）。
+4. 导出技能集 → 重新声明 preset → 返回最新 `state()`，所以保存后页面立刻拿到新的徽标与注册状态。
+
+重新保存已存在的 id 会先 dispose 旧的声明再注册新的，因此改配置不需要重启，也不会留下两份 preset。
+
+## preset 是怎么生成的
+
+`buildDefinition()` 把文档翻译成 preset 的插件行，顺序固定：
+
+- `persona`：`prefix` 由「角色与边界 + 本次任务目标 + 交付前自查判据 + 交付方式」拼接，`suffix` 是补充约束，`complete` 对应完全接管。
+- `progress-updates`（进度可见）、`agent-instructions`（读 AGENTS.md，上限 64KB）、`time-context`（时间上下文）。
+- `model`：仅固定模型时出现。
+- 每个勾选的工具一行；platforms 不匹配的行被跳过，因此同一份文档在 Windows 与 Linux 上生成的工具集不同。
+- `skill-filesystem` + `tool-skill`：`customSkillDirs` 指向本智能体的技能集目录。
+- 仅本智能体的 MCP 各占一行，配置从 `mcpManager` 的 servers 表实时读取（url/command/args/env/cwd/transport）。
+- `command-goal` + `tool-goal` 常驻。
+- `planning` 组：`plan-mode`，隔离 `planMode`；section 内容与标准预设一致，它才是真正让智能体不改文件的东西。
+- `compaction` 组：`compaction-basic`、`command-compact`、`tool-result-pruner`（阈值取门禁里的 `thresholdChars`）。
+
+## 为什么技能是"复制"而不是"引用"
+
+`dsh-skill-filesystem` 只接受目录（`customSkillDirs`），DSH 没有"按技能 id 引用"的清单格式。所以保存时把勾选的技能从技能库**复制**到 `~/.dsh/skill-packs/<id>/`，preset 再指向这个目录。
+
+代价要清楚：技能库里改了技能，已经保存的智能体不会自动跟上，需要回编辑器重新保存一次；删除智能体时技能集目录一并删除。好处是智能体的能力快照是稳定的，不会因为别人动技能库而漂移。
+
+## 文档结构
+
+`~/.dsh/agent-studio/agents/<id>.json`，主要字段：
+
+```json
+{
+  "version": 1,
+  "id": "freebuf",
+  "name": "freebuf最新情报",
+  "description": "获取 freebuf 最新文章，并总结内容",
+  "category": "安全",
+  "tags": ["漏洞情报"],
+  "order": 10,
+  "identity": { "prefix": "", "suffix": "", "complete": false, "goal": "", "criteria": [] },
+  "model": { "fixed": false, "provider": "deepseek-account", "model": "deepseek-flash", "reasoningEffort": "inherit" },
+  "skills": { "enabled": true, "mode": "pack", "ids": [], "includeDefaultRoots": false },
+  "mcp": { "mode": "shared", "ids": [] },
+  "tools": ["pwsh", "fs", "fsSearch", "web", "document", "present", "askUser", "jobs", "subagent"],
+  "delivery": { "notes": "", "showDiff": true },
+  "git": { "enabled": false, "repo": "", "remote": "", "branch": "main", "subdir": "agents/{{id}}/", "push": "push", "trigger": "round", "credentials": "manager" },
+  "gates": { "permission": "workspace-write", "approval": "ask", "planMode": true, "todo": true, "guard": true, "compaction": true, "thresholdChars": 8192, "progress": true },
+  "createdAt": "...",
+  "updatedAt": "..."
+}
+```
+
+目录可用环境变量覆盖：`DSH_HOME` 改文档与技能集的根，`DSH_AGENTS_HOME` 改默认技能根的 `~/.agents`。
+
+## HTTP 接口
+
+宿主在 `/api/agent-studio` 注册 prefix 路由，`auth: 'anonymous'`（页面内 `fetch` 可直接调，不需要令牌）：
+
+| 方法 | 路径 | 作用 |
+| --- | --- | --- |
+| GET | `/state` | 全部智能体 + 校验结论 + preset 注册状态 + 工具/技能/MCP/目录等 meta |
+| GET | `/agent?id=` | 单个文档与它的校验结论 |
+| POST | `/save` | 校验、写盘、导出技能集、重新声明 preset |
+| POST | `/delete` | 删文档、注销 preset、删技能集目录 |
+| POST | `/duplicate` | 复制文档，id 依次尝试 `<id>-copy`、`<id>-copy-2` |
+
+返回码：405 方法不对、422 校验失败或缺参数、404 找不到、500 内部错误（同时 `logger.warn`）。
+
+## 页面注册
+
+- `agents.studio`：本插件自己的列表/编辑页，占 `main` slot。
+- `domains.agents`：以 priority `-1` 覆盖 `dsh-sidebar-domains` 注册的同名页面，因此侧栏「能力编排 → 智能体」打开的是这里的卡片页而不是只读列表。覆盖只在两个插件同时安装时发生，卸载本插件即回到原页面。
 
 ## 限制
 
-- 自定义结构和任务、工作流模板属于浏览器本地数据，不会同步到其他浏览器。
-- 原生自动化任务或插件广场未安装时，对应入口会回退到所属域的概览页。
-- 技能列表依赖当前环境提供的技能远程接口；没有会话或接口不可用时页面会给出说明。
-- 插件注册了哪些页面无法枚举，只能手动填 key；填错时点击退回概览页。
+- **Git 归档只是配置**：本插件保存仓库路径、模板与推送策略，真正把产物提交上去的归档插件（`@local/dsh-deliverable-git`）还没实现，所以现在填了也不会自动提交。
+- 技能集是复制而非引用，见上文。
+- 注册表没有 YAML 写回接口：删除只是注销声明并删文档，不会去改 profile 的配置文件。
+- 模型不探测可用列表，`provider` / `model` / `reasoningEffort` 手填，填错要到会话里才会暴露。
+- 权限档只记录在文档里，preset 不做覆盖，避免与 profile 的全局策略打架。
+- 已开始的会话不接收 preset 切换（DSH 侧约束），所以「用它开始」必须先退出插件面板再 `startSession`，否则会话导航会被 `selectPanel` 中止。

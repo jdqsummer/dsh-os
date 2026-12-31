@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "AI Agent",
-    "description": "AI Agent Studio is a platform that allows you to create and manage AI agents with ease. It provides tools for designing, training, and deploying AI models, enabling users to build intelligent applications efficiently.",
+    "title": "AI Agent Studio",
+    "description": "Create and manage business agents from a card list and a four-tab editor: identity, task criteria, skills and tools, deliverables and gates. Saving an agent registers it as an Agent preset you can pick for a new session.",
     "detail": "docs/DETAIL.md"
   }
 }

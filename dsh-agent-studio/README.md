@@ -25,7 +25,7 @@
 
 ## 入口
 
-页面注册在 `main` slot 的 panel key `agents.studio` 上。侧栏条目由 `@local/dsh-sidebar-domains` 管，所以在它的「自定义侧栏」里给智能体目录新增/修改一个条目，把目标（target）填成 `agents.studio` 即可；未填 target 的条目会显示为「未绑定」，点进去没有页面。
+页面注册在 `main` slot 的 panel key `agents.studio` 上，另外以 priority `-1` 覆盖了 `domains.agents`——所以装了 `@local/dsh-sidebar-domains` 时，侧栏「能力编排 → 智能体」直接就是这个卡片页，不用改任何配置。想在自定义侧栏里单独加一条入口时，把目标（target）填 `agents.studio` 即可；未填 target 的条目会显示为「未绑定」，点进去没有页面。
 
 也可以直接在浏览器里访问 `http://127.0.0.1:<port>/api/agent-studio/state` 确认宿主半已挂载。
 
@@ -51,22 +51,28 @@
 
 `buildDefinition()` 把文档翻译成 preset 的插件行，用的是标准 preset 里真实存在的包名（`dsh-persona`、`dsh-tool-fs`、`dsh-skill-filesystem`、`planning`、`compaction` 等）。
 
-- **身份**：名称、标识、用途说明、类别、标签 + 角色与边界（`dsh-persona.prefix`）、拒绝边界（`suffix`）
-- **任务**：任务目标、完成判据、交付说明。**判据和交付说明会被编进 `persona.prefix`**——preset 定义里没有单独的"门禁"字段，写进 persona 是让判据真正约束运行的唯一可靠位置
+- **身份**：名称、标识、用途说明、类别、标签 + 角色与边界（`dsh-persona.prefix`）、补充约束（`suffix`）、完全接管、模型（默认继承会话选择）
+- **任务**：目标陈述、完成判据。**这两项会被编进 `persona.prefix`**——preset 定义里没有单独的"门禁"字段，写进 persona 是让判据真正约束运行的唯一可靠位置
 - **技能与工具**：技能从技能库引用（`skill-filesystem.customSkillDirs` 指向本智能体的技能集目录，`includeDefaultRoots` 可关）；MCP 分「共享全局 / 仅本智能体」；工具勾选按当前平台过滤（Windows 下 `dsh-tool-bash` 会被丢掉）
-- **产物与门禁**：交付目录、Git 归档（repo/分支/子目录/提交时机）、人工确认门禁、权限档位
+- **产物与门禁**：交付说明（也进 persona）、改动留痕、Git 归档（repo/分支/子目录/提交模板/推送策略/触发时机）、门禁（权限档、审批、计划模式、任务清单、目标驱动、循环卫生、压缩阈值、进度可见）
 
 ## 校验口径
 
-`check()` 与前端 `verdictOf()` 同口径，输出 `error / warn / info` 三级，带 `tab` 和 `field`，前端据此点红标、红框并自动跳到出错的 tab。error 阻断保存；warn（如勾了 Git 但没配远端）只提示。
+`check()` 与前端 `verdictOf()` 同口径，输出 `error / warn / info` 三级，带 `tab`，前端据此点红标、红框并自动跳到出错的 tab。error 阻断保存；warn（如勾了 Git 但没配远端）只提示。
 
-最小 6 项（名称、标识、用途说明、角色与边界、任务目标、完成判据）做成编辑页顶部的引导条，进度 `N/6` 常驻 tab 行尾。
+最小可交付集 6 项：名称、角色与边界、完成判据、模型（继承或已填）、能力（至少一个技能或工具）、交付说明。做成编辑页顶部的引导条，进度 `N/6` 常驻 tab 行尾。
+
+## 本地化与文档
+
+- `locale/zh.json`、`locale/en.json`：插件市场里这个条目的标题与一句话描述，`meta.detail` 指向长文档。
+- `docs/DETAIL.md`：长文档，插件页「概述」tab 直接渲染它，`README.md` 的定位是给开发者看装法。
+- 界面文案当前硬编码中文（`client.js` 里没有接 `locale` 仓储），改语言需要改代码；`locale` 只覆盖插件元信息。
 
 ## 已知边界
 
 - preset 注册成功不等于装配成功：`register()` 内部会 catch 挂载失败并置 `broken`，所以保存后回读 `list()` 的 `broken` 判断是否真的可用
 - 注册表没有 YAML 写回接口，本插件只在运行时注册，不改 `cordis.patch.yml`
 - 技能集是复制而非引用，技能库更新后需要重新保存一次智能体才会同步
-- 「产物与门禁」里的 Git 归档目前只落文档与 persona 说明，独立归档插件 `@local/dsh-deliverable-git` 尚未实现
+- 「产物与门禁」里的 Git 归档目前只落文档，独立归档插件 `@local/dsh-deliverable-git` 尚未实现，所以填了也不会自动提交
 - `dsh web` 刚加载的那几秒里前端任何 `/api` 请求都会失败（DSH 自己的 `agentPresets/list` 也会报 `Failed to fetch`），所以列表用 0.7s→6s 的退避重试
 - 「用它开始」会真正带着这个智能体开会话，前提是**先退出插件面板再 `startSession`**：`ctx.layout.selectPanel(null)` 会中止所有待进行的导航，如果放在 `startSession` 之后调用，会把刚发起、仍在 await 的那次会话导航一起取消，表现为「点了没反应」且没有任何提示

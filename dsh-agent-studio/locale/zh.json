@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "智能体",
-    "description": "创建和管理智能体的工具，包括智能体的配置和部署。",
+    "description": "用卡片列表和四个 tab 新建与管理业务智能体：配置身份、任务判据、技能与工具、产物与门禁，保存即注册为会话可选的 Agent 预设。",
     "detail": "docs/DETAIL.md"
   }
 }
