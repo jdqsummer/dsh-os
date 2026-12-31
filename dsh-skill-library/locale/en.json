@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Skill library",
-    "description": "Capability assets for skills and MCP: built-in versus platform skills, search and filters, card/list views, creating and importing skills, editing skill content and resources, and registering MCP servers.",
+    "description": "Capability assets for skills and MCP: built-in versus custom skills, search and filters, card/list views, creating and importing skills, editing and deleting skill content and resources, registering and deleting custom MCP servers, and read-only built-in MCP.",
     "detail": "docs/DETAIL.md"
   }
 }

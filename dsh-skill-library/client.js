@@ -30,18 +30,14 @@ window.__ModuleLoader__.load({
         'common.loading': '正在读取…',
         'common.retry': '重试',
         'common.open': '打开',
-        'common.copy': '复制到平台',
+        'common.copy': '复制到自定义目录',
         'common.optional': '可选',
         'filter.all': '全部',
-        'filter.platform': '平台技能',
+        'filter.platform': '自定义技能',
         'filter.builtin': '原生技能',
         'filter.statusAll': '全部状态',
         'filter.statusDraft': '草稿',
         'filter.statusPublished': '已发布',
-        'filter.modeDefault': '默认模式（原生目录）',
-        'filter.modePlatform': '仅平台目录',
-        'filter.modeAll': '全部目录',
-        'filter.modeHint': '决定这次列表读哪些来源目录：默认读原生与平台目录，「全部目录」再加上 profile 里追加的自定义根。',
         'search.ph': '搜索技能名称或描述',
         'view.card': '卡片视图',
         'view.list': '列表视图',
@@ -51,17 +47,22 @@ window.__ModuleLoader__.load({
         'list.filteredHint': '换个关键词，或把筛选调回「全部」。',
         'list.failed': '技能库读取失败',
         'badge.builtin': '原生技能',
-        'badge.platform': '平台技能',
+        'badge.platform': '自定义技能',
         'badge.readonly': '只读',
         'badge.draft': '草稿',
         'badge.published': '已发布',
         'stat.all': '{n} 个技能',
         'stat.builtin': '原生 {n}',
-        'stat.platform': '平台 {n}',
+        'stat.platform': '自定义 {n}',
         'stat.mcp': 'MCP {n}',
+        'stat.mcpSplit': '自定义 {custom} · 内置 {builtin}',
+        'origin.user': '自定义目录',
+        'origin.filesystem': '内置',
+        'origin.office': 'Office 插件',
+        'origin.connector': '{name} 插件',
         'card.agents': '被 {n} 个智能体引用',
         'card.resources': '{n} 个资源文件',
-        'foot.dir': '平台目录：{dir}',
+        'foot.dir': '自定义技能目录：{dir}',
         'foot.builtin': '原生目录 {n} 个',
         'field.name': '名称',
         'field.namePh': '例如 ips-rule-review',
@@ -91,7 +92,7 @@ window.__ModuleLoader__.load({
         'edit.publish': '发布新版本',
         'edit.dirty': '有未保存的修改',
         'edit.deleteConfirm': '删除技能 {name}？技能包目录会被整个移除，无法恢复。',
-        'edit.readonlyHint': '原生技能随安装包提供，只读；要改就先复制到平台目录。',
+        'edit.readonlyHint': '原生技能随安装包提供，只读；要改就先复制到自定义目录。',
         'files.empty': '还没有资源文件。',
         'files.add': '新增文件',
         'files.pathPh': 'references/rule-spec.md',
@@ -111,11 +112,20 @@ window.__ModuleLoader__.load({
         'mcp.disabled': '未启用',
         'mcp.empty': '还没有 MCP 服务器',
         'mcp.emptyHint': '点「新增服务器」登记一个 stdio 命令或 Streamable HTTP 端点，登记后所有智能体都能引用。',
+        'mcp.groupCustom': '自定义 MCP',
+        'mcp.groupBuiltin': '内置 MCP',
+        'mcp.customEmpty': '还没有自定义 MCP 服务器',
+        'mcp.customEmptyHint': '点「新增服务器」登记一个 stdio 命令或 Streamable HTTP 端点，保存后写进 profile 配置，所有智能体都能引用。',
+        'mcp.builtinEmpty': '当前没有插件注册的内置 MCP 服务器',
+        'mcp.builtinEmptyHint': '插件通过 ctx.mcpManager.register() 注册的托管 MCP 服务会出现在这里，例如 Notion、Linear、腾讯文档这类走 OAuth 的连接器。',
+        'mcp.builtinNote': '内置 MCP 由插件通过 MCP 管理器注册，随插件启停，这里是只读视图。',
+        'mcp.builtinReadonly': '内置 MCP 由插件注册，不能在这里修改或删除；要停用请到插件页操作。',
         'mcp.failed': 'MCP 列表读取失败',
         'mcp.stdio': '本地进程（stdio）',
         'mcp.http': '远程服务（Streamable HTTP）',
         'mcp.titleCreate': '新增 MCP 服务器',
         'mcp.titleEdit': '编辑 MCP 服务器：{name}',
+        'mcp.titleView': 'MCP 服务器：{name}',
         'mcp.fieldName': '服务器名称',
         'mcp.nameHint': '使用 1-32 位英文字母、数字、下划线或连字符；名称决定工具命名空间。',
         'mcp.transport': '连接方式',
@@ -135,7 +145,7 @@ window.__ModuleLoader__.load({
         'import.title': '导入技能',
         'import.path': '技能来源目录',
         'import.pathPh': '例如 D:\\skills\\ips-rule-review',
-        'import.hint': '填一个含 SKILL.md 的目录，或一个 .md 文件；会复制进平台目录，同名时自动加序号。',
+        'import.hint': '填一个含 SKILL.md 的目录，或一个 .md 文件；会复制进自定义技能目录，同名时自动加序号。',
         'import.do': '导入',
         'toast.saved': '已保存 · {time}',
         'toast.published': '已发布 {version}',
@@ -146,7 +156,7 @@ window.__ModuleLoader__.load({
         'error.skillId': '名称只能用小写字母、数字和单个短横线，并以字母开头',
         'error.skillDesc': '描述不能为空，DSH 靠它决定何时加载这个技能',
         'error.skillIdTaken': '这个名称已经被占用，换一个',
-        'error.builtinReadonly': '原生技能只读，先复制到平台目录再改',
+        'error.builtinReadonly': '原生技能只读，先复制到自定义目录再改',
         'error.skillNotFound': '找不到这个技能，刷新一次列表',
         'error.skillWrite': '写入技能包失败：{message}',
         'error.importMissing': '这个路径下没有 SKILL.md',
@@ -154,6 +164,7 @@ window.__ModuleLoader__.load({
         'error.mcpUrl': '远程服务需要填写服务地址',
         'error.mcpCommand': '本地进程需要填写启动命令',
         'error.mcpWrite': '写入 MCP 配置失败：{message}',
+        'error.mcpBuiltin': '内置 MCP 由插件注册，不能在这里修改或删除',
         'error.mcpArgs': '启动参数必须是 JSON 字符串数组',
         'error.mcpEnv': '环境变量必须是 JSON 对象',
         'error.settingsUnavailable': '当前环境没有配置服务，MCP 只能查看',
@@ -183,18 +194,14 @@ window.__ModuleLoader__.load({
         'common.loading': 'Loading…',
         'common.retry': 'Retry',
         'common.open': 'Open',
-        'common.copy': 'Copy to platform',
+        'common.copy': 'Copy to custom directory',
         'common.optional': 'optional',
         'filter.all': 'All',
-        'filter.platform': 'Platform skills',
+        'filter.platform': 'Custom skills',
         'filter.builtin': 'Built-in skills',
         'filter.statusAll': 'All statuses',
         'filter.statusDraft': 'Draft',
         'filter.statusPublished': 'Published',
-        'filter.modeDefault': 'Default mode (built-in directory)',
-        'filter.modePlatform': 'Platform directory only',
-        'filter.modeAll': 'All directories',
-        'filter.modeHint': 'Chooses which source directories this list reads: the default reads the built-in and platform ones, All directories also adds the custom roots from the profile.',
         'search.ph': 'Search skill name or description',
         'view.card': 'Card view',
         'view.list': 'List view',
@@ -204,17 +211,22 @@ window.__ModuleLoader__.load({
         'list.filteredHint': 'Change the keyword, or reset the filters to All.',
         'list.failed': 'The skill library could not be loaded',
         'badge.builtin': 'Built-in',
-        'badge.platform': 'Platform',
+        'badge.platform': 'Custom',
         'badge.readonly': 'Read-only',
         'badge.draft': 'Draft',
         'badge.published': 'Published',
         'stat.all': '{n} skills',
         'stat.builtin': 'built-in {n}',
-        'stat.platform': 'platform {n}',
+        'stat.platform': 'custom {n}',
         'stat.mcp': 'MCP {n}',
+        'stat.mcpSplit': 'custom {custom} · built-in {builtin}',
+        'origin.user': 'Custom dir',
+        'origin.filesystem': 'Bundled',
+        'origin.office': 'Office plugin',
+        'origin.connector': '{name} plugin',
         'card.agents': 'used by {n} agents',
         'card.resources': '{n} resource files',
-        'foot.dir': 'Platform directory: {dir}',
+        'foot.dir': 'Custom skill directory: {dir}',
         'foot.builtin': '{n} built-in roots',
         'field.name': 'Name',
         'field.namePh': 'e.g. ips-rule-review',
@@ -244,7 +256,7 @@ window.__ModuleLoader__.load({
         'edit.publish': 'Publish new version',
         'edit.dirty': 'Unsaved changes',
         'edit.deleteConfirm': 'Delete skill {name}? The whole package directory is removed and cannot be restored.',
-        'edit.readonlyHint': 'Built-in skills ship with the installation and are read-only; copy one to the platform directory to change it.',
+        'edit.readonlyHint': 'Built-in skills ship with the installation and are read-only; copy one to the custom directory to change it.',
         'files.empty': 'No resource files yet.',
         'files.add': 'New file',
         'files.pathPh': 'references/rule-spec.md',
@@ -264,11 +276,20 @@ window.__ModuleLoader__.load({
         'mcp.disabled': 'Disabled',
         'mcp.empty': 'No MCP server yet',
         'mcp.emptyHint': 'Use New server to register a stdio command or a Streamable HTTP endpoint; every agent can then reference it.',
+        'mcp.groupCustom': 'Custom MCP',
+        'mcp.groupBuiltin': 'Built-in MCP',
+        'mcp.customEmpty': 'No custom MCP server yet',
+        'mcp.customEmptyHint': 'Use New server to register a stdio command or a Streamable HTTP endpoint; it is written to the profile configuration and every agent can reference it.',
+        'mcp.builtinEmpty': 'No built-in MCP server registered by a plugin',
+        'mcp.builtinEmptyHint': 'Hosted MCP servers that plugins register through ctx.mcpManager.register() show up here, for example OAuth-based connectors such as Notion, Linear and Tencent Docs.',
+        'mcp.builtinNote': 'Built-in MCP services are registered by plugins through the MCP manager and follow the plugin lifetime; this view is read-only.',
+        'mcp.builtinReadonly': 'Built-in MCP is registered by a plugin and cannot be changed or deleted here; disable it from the plugin page.',
         'mcp.failed': 'The MCP list could not be loaded',
         'mcp.stdio': 'Local process (stdio)',
         'mcp.http': 'Remote service (Streamable HTTP)',
         'mcp.titleCreate': 'New MCP server',
         'mcp.titleEdit': 'Edit MCP server: {name}',
+        'mcp.titleView': 'MCP server: {name}',
         'mcp.fieldName': 'Server name',
         'mcp.nameHint': 'Use 1-32 letters, digits, underscores or hyphens; the name decides the tool namespace.',
         'mcp.transport': 'Transport',
@@ -288,7 +309,7 @@ window.__ModuleLoader__.load({
         'import.title': 'Import skill',
         'import.path': 'Source directory',
         'import.pathPh': 'e.g. D:\\skills\\ips-rule-review',
-        'import.hint': 'A directory containing SKILL.md, or a single .md file; it is copied into the platform directory and renamed when the name is taken.',
+        'import.hint': 'A directory containing SKILL.md, or a single .md file; it is copied into the custom skill directory and renamed when the name is taken.',
         'import.do': 'Import',
         'toast.saved': 'Saved · {time}',
         'toast.published': 'Published {version}',
@@ -299,7 +320,7 @@ window.__ModuleLoader__.load({
         'error.skillId': 'The name may only use lowercase letters, digits and single hyphens, and must start with a letter',
         'error.skillDesc': 'The description is required: DSH uses it to decide when to load the skill',
         'error.skillIdTaken': 'That name is taken; pick another',
-        'error.builtinReadonly': 'Built-in skills are read-only; copy one to the platform directory first',
+        'error.builtinReadonly': 'Built-in skills are read-only; copy one to the custom directory first',
         'error.skillNotFound': 'This skill no longer exists; refresh the list',
         'error.skillWrite': 'Writing the skill package failed: {message}',
         'error.importMissing': 'No SKILL.md under that path',
@@ -307,6 +328,7 @@ window.__ModuleLoader__.load({
         'error.mcpUrl': 'A remote service needs an endpoint',
         'error.mcpCommand': 'A local process needs a command',
         'error.mcpWrite': 'Writing the MCP configuration failed: {message}',
+        'error.mcpBuiltin': 'Built-in MCP is registered by a plugin and cannot be changed or deleted here',
         'error.mcpArgs': 'Arguments must be a JSON string array',
         'error.mcpEnv': 'Environment must be a JSON object',
         'error.settingsUnavailable': 'This environment has no settings service, so MCP is read-only',
@@ -445,6 +467,16 @@ window.__ModuleLoader__.load({
       return h('span', { className: 'sl-badge', 'data-kind': kind }, children);
     }
 
+    /** origin → 用户可读的来源标签，避免把内部根名（user-dsh / connector:xxx）直接抛给用户。 */
+    function originLabel(origin) {
+      const raw = String(origin || 'filesystem');
+      if (raw === 'user-dsh') return t('origin.user');
+      if (raw === 'filesystem') return t('origin.filesystem');
+      if (raw === 'dsh-office') return t('origin.office');
+      if (raw.startsWith('connector:')) return t('origin.connector', { name: raw.slice('connector:'.length) });
+      return raw;
+    }
+
     function StatusNote({ scope }) {
       if (scope === 'builtin') return h('span', { className: 'sl-lock' }, h(Icon, { name: 'lock', size: 13 }), t('badge.readonly'));
       return null;
@@ -453,7 +485,7 @@ window.__ModuleLoader__.load({
     /* ───────────── skill card ───────────── */
 
     function SourceTag({ row }) {
-      return h('div', { className: 'sl-card-source' }, row.origin || 'filesystem');
+      return h('div', { className: 'sl-card-source' }, originLabel(row.origin));
     }
 
     function SkillCard({ row, onOpen }) {
@@ -509,7 +541,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'sl-card-icon sl-row-icon' }, h(Icon, { name: 'book', size: 15 })),
         h('span', { className: 'sl-row-name' }, row.name || row.id),
         h('span', { className: 'sl-row-desc' }, row.description || t('edit.previewEmpty')),
-        h('span', { className: 'sl-row-source' }, row.origin || 'filesystem'),
+        h('span', { className: 'sl-row-source' }, originLabel(row.origin)),
         h(Badge, { kind: builtin ? 'builtin' : 'platform' }, builtin ? t('badge.builtin') : t('badge.platform')),
       );
     }
@@ -862,24 +894,35 @@ window.__ModuleLoader__.load({
 
     function McpCard({ row, onEdit, onDelete }) {
       const transport = row.transport === 'streamable-http' || row.transport === 'http' ? 'http' : 'stdio';
+      const builtin = row.kind === 'builtin';
       return h(
         'article',
-        { className: 'sl-mcp-card' },
+        { className: 'sl-mcp-card', 'data-kind': builtin ? 'builtin' : 'custom' },
         h(
           'div',
           { className: 'sl-card-top' },
           h('span', { className: 'sl-card-icon' }, h(Icon, { name: 'globe', size: 17 })),
           h('span', { className: 'sl-card-name' }, row.name),
-          h(McpStatus, { status: row.status }),
+          h(Badge, { kind: builtin ? 'builtin' : 'platform' }, builtin ? t('mcp.groupBuiltin') : t('mcp.groupCustom')),
         ),
         h('p', { className: 'sl-mcp-endpoint sl-mono' }, transport === 'http' ? (row.url || '—') : [row.command, ...(row.args || [])].filter(Boolean).join(' ') || '—'),
         h('p', { className: 'sl-mcp-transport' }, transport === 'http' ? t('mcp.http') : t('mcp.stdio')),
-        h(
-          'div',
-          { className: 'sl-mcp-actions' },
-          h('button', { type: 'button', className: 'sl-btn sl-btn-secondary', onClick: () => onEdit(row) }, h(Icon, { name: 'pen', size: 14 }), ' ', t('mcp.edit')),
-          h('button', { type: 'button', className: 'sl-btn sl-btn-ghost', onClick: () => onDelete(row) }, h(Icon, { name: 'trash', size: 14 }), ' ', t('common.delete')),
-        ),
+        builtin
+          ? h(
+            'div',
+            { className: 'sl-mcp-actions' },
+            h(McpStatus, { status: row.status }),
+            h('span', { className: 'sl-grow' }),
+            h('span', { className: 'sl-lock' }, h(Icon, { name: 'lock', size: 13 }), t('badge.readonly')),
+          )
+          : h(
+            'div',
+            { className: 'sl-mcp-actions' },
+            h(McpStatus, { status: row.status }),
+            h('span', { className: 'sl-grow' }),
+            h('button', { type: 'button', className: 'sl-btn sl-btn-secondary', onClick: () => onEdit(row) }, h(Icon, { name: 'pen', size: 14 }), ' ', t('mcp.edit')),
+            h('button', { type: 'button', className: 'sl-btn sl-btn-ghost', onClick: () => onDelete(row) }, h(Icon, { name: 'trash', size: 14 }), ' ', t('common.delete')),
+          ),
       );
     }
 
@@ -953,7 +996,7 @@ window.__ModuleLoader__.load({
           h(
             'header',
             { className: 'sl-drawer-head' },
-            h('h2', null, editing ? t('mcp.titleEdit', { name: draft.name }) : t('mcp.titleCreate')),
+            h('h2', null, editing ? t(writable ? 'mcp.titleEdit' : 'mcp.titleView', { name: draft.name }) : t('mcp.titleCreate')),
             h('span', { className: 'sl-grow' }),
             h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('common.close'), onClick: onClose }, h(Icon, { name: 'close' })),
           ),
@@ -961,7 +1004,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'sl-drawer-body' },
             error ? h('div', { className: 'sl-banner', role: 'alert' }, error) : null,
-            writable ? null : h('div', { className: 'sl-readonly-note' }, t('mcp.readonlyHint')),
+            writable ? null : h('div', { className: 'sl-readonly-note' }, t(editing && row.kind === 'builtin' ? 'mcp.builtinReadonly' : 'mcp.readonlyHint')),
             h(Field, { label: t('mcp.fieldName'), hint: t('mcp.nameHint') },
               h('input', {
                 className: 'sl-input',
@@ -1054,7 +1097,6 @@ window.__ModuleLoader__.load({
       const [tab, setTab] = useState('skills');
       const [scope, setScope] = useState('all');
       const [status, setStatus] = useState('all');
-      const [mode, setMode] = useState('default');
       const [view, setView] = useState('card');
       const [query, setQuery] = useState('');
       const [toast, setToast] = useState('');
@@ -1098,12 +1140,8 @@ window.__ModuleLoader__.load({
       const visible = useMemo(() => {
         const needle = query.trim().toLowerCase();
         return skills.filter((row) => {
-          const origin = row.origin || '';
-          // `mode` scopes which source directories feed the list: the default reads the built-in
-          // and platform directories, the second only the platform side, the third also the
-          // extra `custom` roots from the profile.
-          if (mode !== 'all' && origin === 'custom') return false;
-          if (mode === 'platform' && row.source !== 'platform') return false;
+          // Two sources only: custom skills from the custom directory and built-in ones from the
+          // installation. The segmented control is the whole scope switch.
           if (scope === 'platform' && row.source !== 'platform') return false;
           if (scope === 'builtin' && row.source !== 'builtin') return false;
           if (status !== 'all' && row.status !== status) return false;
@@ -1111,13 +1149,17 @@ window.__ModuleLoader__.load({
           return [row.name, row.id, row.description, (row.tags || []).join(' '), row.origin]
             .join(' ').toLowerCase().includes(needle);
         });
-      }, [skills, mode, scope, status, query]);
+      }, [skills, scope, status, query]);
 
-      const counts = data.meta && data.meta.counts ? data.meta.counts : { all: skills.length, platform: 0, builtin: 0, mcp: mcps.length };
+      const counts = data.meta && data.meta.counts
+        ? data.meta.counts
+        : { all: skills.length, platform: 0, builtin: 0, mcp: mcps.length, mcpCustom: mcps.length, mcpBuiltin: 0 };
       const writableMcp = Boolean(data.meta && data.meta.settingsWritable);
+      const customMcps = mcps.filter(row => row.kind !== 'builtin');
+      const builtinMcps = mcps.filter(row => row.kind === 'builtin');
 
       const deleteMcp = async (row) => {
-        if (!writableMcp) return;
+        if (!writableMcp || row.kind === 'builtin') return;
         const ok = window.confirm(t('mcp.deleteConfirm', { name: row.name }));
         if (!ok) return;
         setBusy(true);
@@ -1234,13 +1276,6 @@ window.__ModuleLoader__.load({
                       h('option', { value: 'published' }, t('filter.statusPublished')),
                       h('option', { value: 'draft' }, t('filter.statusDraft')),
                     ),
-                    h(
-                      'select',
-                      { className: 'sl-select sl-select-wide', value: mode, title: t('filter.modeHint'), 'aria-label': t('filter.modeHint'), onChange: event => setMode(event.target.value) },
-                      h('option', { value: 'default' }, t('filter.modeDefault')),
-                      h('option', { value: 'platform' }, t('filter.modePlatform')),
-                      h('option', { value: 'all' }, t('filter.modeAll')),
-                    ),
                     h('span', { className: 'sl-grow' }),
                     h(
                       'span',
@@ -1281,20 +1316,55 @@ window.__ModuleLoader__.load({
                       type: 'button', className: 'sl-btn sl-btn-primary', disabled: !writableMcp, onClick: () => setMcpEditor({ row: null }),
                     }, h(Icon, { name: 'plus', size: 15 }), ' ', t('mcp.add')),
                     h('span', { className: 'sl-grow' }),
-                    h('span', { className: 'sl-foot-count' }, t('stat.mcp', { n: counts.mcp || 0 })),
+                    h('span', { className: 'sl-foot-count' }, t('stat.mcpSplit', { custom: counts.mcpCustom || 0, builtin: counts.mcpBuiltin || 0 })),
                   ),
                   phase === 'failed'
                     ? h('div', { className: 'sl-empty', role: 'alert' }, error || t('mcp.failed'))
-                    : mcps.length === 0
-                      ? h('div', { className: 'sl-empty-tile' },
-                        h('h2', null, t('mcp.empty')),
-                        h('p', null, t('mcp.emptyHint')))
-                      : h('div', { className: 'sl-mcp-grid' }, ...mcps.map(row => h(McpCard, {
-                        key: row.name,
-                        row,
-                        onEdit: item => setMcpEditor({ row: item }),
-                        onDelete: item => { deleteMcp(item).catch(() => undefined); },
-                      }))),
+                    : h(
+                      React.Fragment,
+                      null,
+                      h(
+                        'section',
+                        { className: 'sl-mcp-group', 'aria-label': t('mcp.groupCustom') },
+                        h(
+                          'div',
+                          { className: 'sl-group-head' },
+                          h('h2', null, t('mcp.groupCustom')),
+                          h('span', { className: 'sl-group-count' }, customMcps.length),
+                        ),
+                        customMcps.length === 0
+                          ? h('div', { className: 'sl-empty-tile sl-empty-tight' },
+                            h('h2', null, t('mcp.customEmpty')),
+                            h('p', null, t('mcp.customEmptyHint')))
+                          : h('div', { className: 'sl-mcp-grid' }, ...customMcps.map(row => h(McpCard, {
+                            key: row.name,
+                            row,
+                            onEdit: item => setMcpEditor({ row: item }),
+                            onDelete: item => { deleteMcp(item).catch(() => undefined); },
+                          }))),
+                      ),
+                      h(
+                        'section',
+                        { className: 'sl-mcp-group', 'aria-label': t('mcp.groupBuiltin') },
+                        h(
+                          'div',
+                          { className: 'sl-group-head' },
+                          h('h2', null, t('mcp.groupBuiltin')),
+                          h('span', { className: 'sl-group-count' }, builtinMcps.length),
+                          h('span', { className: 'sl-group-note' }, t('mcp.builtinNote')),
+                        ),
+                        builtinMcps.length === 0
+                          ? h('div', { className: 'sl-empty-tile sl-empty-tight' },
+                            h('h2', null, t('mcp.builtinEmpty')),
+                            h('p', null, t('mcp.builtinEmptyHint')))
+                          : h('div', { className: 'sl-mcp-grid' }, ...builtinMcps.map(row => h(McpCard, {
+                            key: row.name,
+                            row,
+                            onEdit: item => setMcpEditor({ row: item }),
+                            onDelete: () => undefined,
+                          }))),
+                      ),
+                    ),
                   h('p', { className: 'sl-foot' }, t('page.hint')),
                 ),
             ),
@@ -1308,7 +1378,7 @@ window.__ModuleLoader__.load({
         }) : null,
         mcpEditor ? h(McpDrawer, {
           row: mcpEditor.row,
-          writable: writableMcp,
+          writable: writableMcp && (!mcpEditor.row || mcpEditor.row.kind !== 'builtin'),
           onClose: () => setMcpEditor(null),
           onSaved: afterSave,
         }) : null,
@@ -1438,7 +1508,16 @@ window.__ModuleLoader__.load({
 .sl-mcp-card { display: flex; flex-direction: column; padding: 16px 18px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 14px; background: var(--dsw-alias-bg-layer-1); }
 .sl-mcp-endpoint { font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-primary); margin: 0 0 8px; word-break: break-all; }
 .sl-mcp-transport { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin: 0 0 14px; }
-.sl-mcp-actions { display: flex; gap: 8px; margin-top: auto; }
+.sl-mcp-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--dsw-alias-border-l2); }
+.sl-mcp-group { margin-bottom: 26px; }
+.sl-group-head { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; flex-wrap: wrap; }
+.sl-group-head h2 { margin: 0; font-size: 13.5px; font-weight: 650; }
+.sl-group-count { font-size: 11.5px; padding: 1px 7px; border-radius: 20px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-secondary); }
+.sl-group-note { font-size: 11.5px; color: var(--dsw-alias-label-secondary); line-height: 1.6; }
+.sl-empty-tight { padding: 22px 16px; }
+.sl-empty-tight h2 { font-size: 13.5px; }
+.sl-empty-tight p { margin-bottom: 0; font-size: 12px; }
+.sl-mcp-card[data-kind="builtin"] { background: var(--dsw-alias-bg-layer-2); }
 
 .sl-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; background: rgba(0,0,0,.42); }
 .sl-drawer { display: flex; flex-direction: column; width: min(760px, 100%); height: 100%; background: var(--dsw-alias-bg-base); border-left: 1px solid var(--dsw-alias-border-l2); }

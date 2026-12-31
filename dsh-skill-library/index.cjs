@@ -7,12 +7,16 @@
  *
  *  - built-in (`builtin`): shipped with the installation — the standard preset's `skills`,
  *    `dsh-skill-office`'s assets, connector skill packs and `$DSH_BUNDLED_SKILL_DIR`.
- *  - platform (`platform`): written by a person into `$DSH_HOME/skills`, which is the
- *    `user-dsh` root every agent already reads. Only these are editable here.
+ *  - custom (`platform` internally,「自定义技能」on the page): written by a person into
+ *    `$DSH_HOME/skills`, which is the `user-dsh` root every agent already reads. This is the
+ *    only custom source — `~/.agents/skills` and patch-level `skillRoots` are no longer
+ *    scanned. Only these are editable/deletable here.
  *
- * Writes stay inside the platform root; a built-in skill can be copied into it, never
- * edited in place. MCP entries are read from and written through `mcp-manager`'s volatile
- * `servers` table, so a change lands in the profile patch exactly like the settings panel.
+ * Writes stay inside the custom root; a built-in skill can be copied into it, never
+ * edited in place. MCP entries are read from `mcp-manager`'s `list()`: rows that only exist
+ * in its `registrations` (`configured === false`) are plugin-registered built-ins and are
+ * read-only, while rows configured in the profile patch (`configured === true`) are the
+ * custom servers this page can add, edit and delete.
  */
 
 'use strict';
@@ -34,16 +38,8 @@ function dshHome() {
   return process.env.DSH_HOME || path.join(os.homedir(), '.dsh');
 }
 
-function agentsHome() {
-  return process.env.DSH_AGENTS_HOME || path.join(os.homedir(), '.agents');
-}
-
 function platformRoot() {
   return path.join(dshHome(), 'skills');
-}
-
-function agentsRoot() {
-  return path.join(agentsHome(), 'skills');
 }
 
 function agentDocDir() {
@@ -176,19 +172,9 @@ function builtinRoots() {
   return roots;
 }
 
-/** Platform-side roots: what the user owns, editable or not. Only the first one is written. */
-function platformRoots(extra) {
-  const roots = [{ dir: platformRoot(), origin: PLATFORM_ORIGIN, editable: true, kind: 'platform' }];
-  const agents = { dir: agentsRoot(), origin: 'user-agents', editable: false, kind: 'platform' };
-  if (fs.existsSync(agents.dir)) roots.push(agents);
-  for (const dir of Array.isArray(extra) ? extra : []) {
-    if (typeof dir !== 'string' || !dir.trim()) continue;
-    const resolved = path.resolve(dir.trim());
-    if (!fs.existsSync(resolved)) continue;
-    if (roots.some(root => root.dir === resolved)) continue;
-    roots.push({ dir: resolved, origin: 'custom', editable: false, kind: 'platform' });
-  }
-  return roots;
+/** Custom-skill roots: exactly one directory, the one this page writes. */
+function platformRoots() {
+  return [{ dir: platformRoot(), origin: PLATFORM_ORIGIN, editable: true, kind: 'platform' }];
 }
 
 /** Read one `<root>/<id>/SKILL.md` package (or a single `<root>/<id>.md`). */
@@ -202,8 +188,8 @@ function readSkill(root, entry) {
   if (!text) return undefined;
   const meta = parseFrontmatter(text);
   const id = single ? entry.name.replace(/\.md$/i, '') : entry.name;
-  // Two sides only: what ships with the installation is read-only "builtin", everything the user
-  // owns is "platform" (a personal or custom root can still be read-only, see `editable`).
+  // Two sides only: what ships with the installation is read-only "builtin"; everything under the
+  // custom directory is "platform" (the page's own name for custom skills).
   const kind = root.kind || (root.editable ? 'platform' : 'builtin');
   return {
     id,
@@ -224,9 +210,9 @@ function readSkill(root, entry) {
 }
 
 /** Walk every root, first writer wins on a duplicate id, exactly like the registry ranks. */
-function scanAll(extra) {
+function scanAll() {
   const seen = new Map();
-  const order = [...platformRoots(extra), ...builtinRoots()];
+  const order = [...platformRoots(), ...builtinRoots()];
   for (const root of order) {
     let entries = [];
     try {
@@ -385,9 +371,7 @@ const name = 'skill-library';
 const inject = [];
 
 function apply(ctx, config = {}) {
-  const extraRoots = () => (Array.isArray(config.skillRoots) ? config.skillRoots : []);
-
-  const library = () => scanAll(extraRoots());
+  const library = () => scanAll();
   const mcpManager = () => ctx.get('mcpManager');
 
   function findSkill(id) {
@@ -407,35 +391,33 @@ function apply(ctx, config = {}) {
       listed = [];
     }
     const names = new Set(listed.map(row => row.name));
-    const rows = listed.map((row) => {
-      const entry = table[row.name] || {};
-      return {
-        name: row.name,
-        configured: Boolean(row.configured),
-        status: row.status ? asString(row.status.kind || row.status, 'unknown') : 'unknown',
-        transport: asString(entry.transport, ''),
-        url: asString(entry.url, ''),
-        command: asString(entry.command, ''),
-        args: Array.isArray(entry.args) ? entry.args : [],
-        env: entry.env && typeof entry.env === 'object' ? entry.env : {},
-        cwd: asString(entry.cwd, ''),
-        timeoutMs: typeof entry.timeoutMs === 'number' ? entry.timeoutMs : 60000,
-      };
+    const shape = (serverName, entry, configured, status) => ({
+      name: serverName,
+      // A server the manager only holds as a plugin registration (`configured: false`) is a
+      // built-in MCP service: connectors contribute theirs through `ctx.mcpManager.register`.
+      // Everything present in the configuration document is custom and writable here.
+      kind: configured ? 'custom' : 'builtin',
+      editable: configured,
+      configured,
+      status,
+      transport: asString(entry.transport, ''),
+      url: asString(entry.url, ''),
+      command: asString(entry.command, ''),
+      args: Array.isArray(entry.args) ? entry.args : [],
+      env: entry.env && typeof entry.env === 'object' ? entry.env : {},
+      cwd: asString(entry.cwd, ''),
+      timeoutMs: typeof entry.timeoutMs === 'number' ? entry.timeoutMs : 60000,
     });
+
+    const rows = listed.map((row) => shape(
+      row.name,
+      table[row.name] || {},
+      Boolean(row.configured),
+      row.status ? asString(row.status.kind || row.status, 'unknown') : 'unknown',
+    ));
     for (const [serverName, entry] of Object.entries(table)) {
       if (names.has(serverName)) continue;
-      rows.push({
-        name: serverName,
-        configured: true,
-        status: 'unknown',
-        transport: asString(entry.transport, ''),
-        url: asString(entry.url, ''),
-        command: asString(entry.command, ''),
-        args: Array.isArray(entry.args) ? entry.args : [],
-        env: entry.env && typeof entry.env === 'object' ? entry.env : {},
-        cwd: asString(entry.cwd, ''),
-        timeoutMs: typeof entry.timeoutMs === 'number' ? entry.timeoutMs : 60000,
-      });
+      rows.push(shape(serverName, entry, true, 'unknown'));
     }
     return rows;
   }
@@ -457,6 +439,10 @@ function apply(ctx, config = {}) {
   async function saveMcp(server) {
     const serverName = asString(server && server.name, '').trim();
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(serverName)) return { ok: false, error: 'error.mcpName' };
+    if (!Object.hasOwn(managerEntries(mcpManager()), serverName)) {
+      const registrations = mcpRows().some(row => row.name === serverName && row.kind === 'builtin');
+      if (registrations) return { ok: false, error: 'error.mcpBuiltin' };
+    }
     const remote = server.transport === 'http' || server.transport === 'streamable-http';
     const entry = remote
       ? { transport: 'streamable-http', url: asString(server.url, '').trim() }
@@ -481,6 +467,10 @@ function apply(ctx, config = {}) {
 
   async function removeMcp(serverName) {
     if (!serverName) return { ok: false, error: 'error.missingId' };
+    if (!Object.hasOwn(managerEntries(mcpManager()), serverName)) {
+      // Plugin registrations are withdrawn by the plugin that contributed them.
+      return { ok: false, error: 'error.mcpBuiltin' };
+    }
     try {
       await writeMcp([{ op: 'unset', path: ['servers', serverName] }]);
       return { ok: true };
@@ -638,18 +628,20 @@ function apply(ctx, config = {}) {
   async function state() {
     const skills = library();
     const rows = skills.map(skillRow);
+    const mcps = mcpRows();
     return {
       skills: rows,
-      mcps: mcpRows(),
+      mcps,
       meta: {
         platformDir: platformRoot(),
-        agentsDir: agentsRoot(),
         builtinDirs: builtinRoots().map(root => ({ dir: root.dir, origin: root.origin })),
         counts: {
           all: rows.length,
           platform: rows.filter(row => row.source === 'platform').length,
           builtin: rows.filter(row => row.source === 'builtin').length,
-          mcp: mcpRows().length,
+          mcp: mcps.length,
+          mcpCustom: mcps.filter(row => row.kind === 'custom').length,
+          mcpBuiltin: mcps.filter(row => row.kind === 'builtin').length,
         },
         settingsWritable: Boolean(ctx.get('settings') && typeof ctx.get('settings').mutate === 'function'),
       },
@@ -723,3 +715,4 @@ exports.apply = apply;
 exports.NS = NS;
 exports.scanAll = scanAll;
 exports.platformRoot = platformRoot;
+exports.builtinRoots = builtinRoots;
