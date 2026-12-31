@@ -621,9 +621,50 @@ function apply(ctx, config = {}) {
     }
   }
 
+  /**
+   * Providers whose skills this page already scans as directories. Everything else is a skill a plugin contributes
+   * through the live registry rather than a folder: `dsh-cua`, `dsh-official-plugins`, `dsh-personalized-pages`,
+   * `dsh-windows-acl`, and the connector packages (`feishu`, `dingtalk`, `wecom`, `tencent-meeting`), whose entry
+   * skills appear only once their CLI is installed and vanish with the plugin. None of these is an asset this page may
+   * edit, copy, or hand to one agent, so they are read from the registry and shown as a read-only strip pointing at the
+   * Plugins page.
+   */
+  const LOCAL_SKILL_PROVIDERS = new Set(['filesystem', 'runtime']);
+
+  async function pluginSkills() {
+    const registry = ctx.get('skills');
+    if (!registry || typeof registry.list !== 'function') return [];
+    let listed;
+    try {
+      listed = await registry.list();
+    } catch (error) {
+      ctx.logger?.warn?.(`skill-library: the skill registry could not be listed (${error instanceof Error ? error.message : String(error)})`);
+      return [];
+    }
+    const seen = new Set();
+    const rows = [];
+    for (const item of Array.isArray(listed) ? listed : []) {
+      const provider = asString(item && item.provider);
+      const name = asString(item && item.name);
+      if (!name || LOCAL_SKILL_PROVIDERS.has(provider) || seen.has(name)) continue;
+      seen.add(name);
+      rows.push({
+        id: name,
+        name,
+        description: asString(item.description),
+        provider,
+        source: 'plugin',
+      });
+    }
+    return rows;
+  }
+
   async function state() {
     const skills = library();
     const rows = skills.map(skillRow);
+    // A registered skill that a scanned directory already covers keeps the directory row: that one is the asset.
+    const taken = new Set(rows.map(row => row.id));
+    const plugins = (await pluginSkills()).filter(row => !taken.has(row.id));
     const mcps = mcpRows();
     return {
       skills: rows,
@@ -631,10 +672,12 @@ function apply(ctx, config = {}) {
       meta: {
         platformDir: platformRoot(),
         builtinDirs: builtinRoots().map(root => ({ dir: root.dir, origin: root.origin })),
+        pluginSkills: plugins,
         counts: {
           all: rows.length,
           platform: rows.filter(row => row.source === 'platform').length,
           builtin: rows.filter(row => row.source === 'builtin').length,
+          plugin: plugins.length,
           mcp: mcps.length,
           mcpCustom: mcps.filter(row => row.kind === 'custom').length,
           mcpBuiltin: mcps.filter(row => row.kind === 'builtin').length,

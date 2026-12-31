@@ -4,14 +4,22 @@ DSH 的**能力资产**页：技能与 MCP 都从这里进——技能是「引�
 
 它要回答三个问题：这个技能是谁给的、能不能改、改了算第几版。
 
-## 两类技能
+## 两类目录技能
 
 | 分档 | origin | 目录 | 可编辑 | 卡片表现 |
 | --- | --- | --- | --- | --- |
 | 原生技能 | `bundled` / `filesystem` / `dsh-office` | 随安装包发布：`$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets` | 否 | badge「原生技能」+ 底部锁与「只读」 |
 | 自定义技能 | `user-dsh` | `$DSH_HOME/skills`（默认 `~/.dsh/skills`） | 是，可增删改 | badge「自定义技能」+ 底部草稿/已发布 |
 
-连接器包（`packages/connector/*`）不计入原生技能：它们随安装注册的是一个 MCP 服务，只出现在 MCP 页的「内置 MCP」组，不会被当成技能列出来。
+连接器包（`packages/connector/*`）不计入原生技能：Notion / Linear / 腾讯文档 注册的是 MCP 服务，只出现在 MCP 页的内置组；飞书 / 钉钉 / 企业微信 / 腾讯会议 注册的是 CLI 账号加一个入口技能，那个技能算下面的「插件注册技能」。
+
+## 第三类：插件注册技能
+
+不在目录里的技能，由插件在运行时注册（`ctx.skills.registerProvider()`），从 `ctx.skills.list()` 读：`provider` 不在 `{filesystem, runtime}` 的条目归这一类——`dsh-cua`、`dsh-official-plugins`、`dsh-personalized-pages`、`dsh-windows-acl`，以及装了 CLI 才出现的连接器入口技能。
+
+- 与目录扫描按 id 去重，目录里同名时以目录行为准（`office` 即此例），所以不会重复计数；
+- 只计 `counts.plugin`，不进 `all` / `platform` / `builtin`；
+- 技能 tab 底部一条只读横条：「已就绪 n 个：provider · 名称」+「去插件页」按钮，不给编辑、删除、复制、勾选——文件在插件自己的下载缓存里，随 CLI 卸载消失。
 
 自定义技能只有 `$DSH_HOME/skills` 一个来源。`~/.agents/skills` 与 profile patch 里的 `skillRoots` 不再读取，`platformRoots()` 无参、固定返回这一个根，所以页面上不再有「目录模式」这种来源范围切换。
 
@@ -30,7 +38,7 @@ MCP 按 `mcp-manager.list()` 的 `configured` 字段分两组，这是「内置�
 | 内置 MCP | `configured === false`，只在 `registrations` 里 | 插件在 `apply` 里调 `ctx.mcpManager.register()` 注册的托管服务（走 OAuth 的 Notion、Linear、腾讯文档这类） | 否，只读 |
 | 自定义 MCP | `configured === true` | profile 的 `cordis.patch.yml` 里 `mcp-manager.config.servers.<name>` | 是，可增删改 |
 
-内置 MCP 的写入/删除在宿主侧被拒绝（`error.mcpBuiltin`），前端只是不渲染按钮，避免点了才报错。飞书、钉钉、企业微信、腾讯会议走的是各家 CLI + skill，不是 MCP，不会出现在内置组里。
+内置 MCP 的写入/删除在宿主侧被拒绝（`error.mcpBuiltin`），前端只是不渲染按钮，避免点了才报错。内置组也不逐条渲染卡片，只留一张入口卡跳插件页的「连接器」分组。飞书、钉钉、企业微信、腾讯会议走的是各家 CLI + 入口技能，不是 MCP，不会出现在内置组里。
 
 ## 界面
 

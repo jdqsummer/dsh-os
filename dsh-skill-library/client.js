@@ -54,8 +54,13 @@ window.__ModuleLoader__.load({
         'stat.all': '{n} 个技能',
         'stat.builtin': '原生 {n}',
         'stat.platform': '自定义 {n}',
+        'stat.plugin': '插件注册 {n}',
         'stat.mcp': 'MCP {n}',
         'stat.mcpSplit': '自定义 {custom} · 内置 {builtin}',
+        'connector.title': '插件注册技能',
+        'connector.desc': '已就绪 {n} 个：{names}。这些技能由插件在运行时注册，文件不在自定义目录里，也不会被复制进技能集；飞书、钉钉、企业微信、腾讯会议这类连接器的入口技能属于这一类。',
+        'connector.empty': '当前没有插件注册的技能。装好飞书、钉钉、企业微信、腾讯会议这类连接器后，它们的入口技能会在这里列出；安装、授权与卸载都在插件页。',
+        'connector.action': '去插件页',
         'origin.user': '自定义目录',
         'origin.filesystem': '内置',
         'origin.office': 'Office 插件',
@@ -222,8 +227,13 @@ window.__ModuleLoader__.load({
         'stat.all': '{n} skills',
         'stat.builtin': 'built-in {n}',
         'stat.platform': 'custom {n}',
+        'stat.plugin': 'plugin-registered {n}',
         'stat.mcp': 'MCP {n}',
         'stat.mcpSplit': 'custom {custom} · built-in {builtin}',
+        'connector.title': 'Plugin-registered skills',
+        'connector.desc': '{n} ready: {names}. These skills are registered by plugins at runtime; their files never enter the custom directory or a skill pack. The entry skills of connectors such as Feishu, DingTalk, WeCom and Tencent Meeting belong here.',
+        'connector.empty': 'No plugin has registered a skill right now. Install a connector such as Feishu, DingTalk, WeCom or Tencent Meeting and its entry skill is listed here; install, authorize and remove it on the Plugins page.',
+        'connector.action': 'Open the Plugins page',
         'origin.user': 'Custom dir',
         'origin.filesystem': 'Bundled',
         'origin.office': 'Office plugin',
@@ -1189,6 +1199,7 @@ window.__ModuleLoader__.load({
       const writableMcp = Boolean(data.meta && data.meta.settingsWritable);
       const customMcps = mcps.filter(row => row.kind !== 'builtin');
       const builtinMcps = mcps.filter(row => row.kind === 'builtin');
+      const connectors = (data.meta && data.meta.pluginSkills) || [];
 
       const deleteMcp = async (row) => {
         if (!writableMcp || row.kind === 'builtin') return;
@@ -1324,6 +1335,23 @@ window.__ModuleLoader__.load({
                   ),
                   list,
                   h(
+                    'div',
+                    { className: 'sl-connector-strip' },
+                    h(
+                      'div',
+                      { className: 'sl-connector-body' },
+                      h('h3', null, t('connector.title')),
+                      h('p', null, (connectors.length === 0
+                        ? t('connector.empty')
+                        : t('connector.desc', { n: connectors.length, names: connectors.map(row => `${row.provider ? `${row.provider} · ` : ''}${row.name}`).join(' / ') }))),
+                    ),
+                    h('button', {
+                      type: 'button',
+                      className: 'sl-btn sl-btn-secondary sl-connector-action',
+                      onClick: () => openPlugins(),
+                    }, t('connector.action')),
+                  ),
+                  h(
                     'p',
                     { className: 'sl-foot' },
                     t('foot.dir', { dir: (data.meta && data.meta.platformDir) || '~/.dsh/skills' }),
@@ -1333,6 +1361,7 @@ window.__ModuleLoader__.load({
                     t('stat.platform', { n: counts.platform || 0 }),
                     ' · ',
                     t('stat.builtin', { n: counts.builtin || 0 }),
+                    counts.plugin ? h(React.Fragment, null, ' · ', t('stat.plugin', { n: counts.plugin })) : null,
                   ),
                 )
                 : h(
@@ -1548,6 +1577,12 @@ window.__ModuleLoader__.load({
 .sl-connector-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary); }
 .sl-connector-body p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
 .sl-connector-action { flex: 0 0 auto; }
+
+/* Connector skills strip: read from the live registry, never copied, so it stays out of the card grid. */
+.sl-connector-strip { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 18px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); }
+.sl-connector-strip .sl-connector-body { flex: 1 1 320px; min-width: 0; }
+.sl-connector-strip .sl-connector-body h3 { margin: 0 0 5px; font-size: 12.5px; font-weight: 650; color: var(--dsw-alias-label-primary); }
+.sl-connector-strip .sl-connector-body p { margin: 0; font-size: 11.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
 
 .sl-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; background: rgba(0,0,0,.42); }
 .sl-drawer { display: flex; flex-direction: column; width: min(760px, 100%); height: 100%; background: var(--dsw-alias-bg-base); border-left: 1px solid var(--dsw-alias-border-l2); }

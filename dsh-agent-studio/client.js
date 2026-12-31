@@ -220,6 +220,9 @@ window.__ModuleLoader__.load({
       "skills.customNote": "自定义技能写在自定义目录里，可改可删；保存时按勾选复制进本智能体的技能集。",
       "skills.groupCustom": "自定义技能",
       "skills.groupBuiltin": "原生技能",
+      "skills.groupConnector": "插件注册技能",
+      "skills.connectorEmpty": "当前没有插件在注册表里提供的技能。装好飞书、钉钉、企业微信、腾讯会议这类连接器后，它们的入口技能会自动可用；安装与授权都在插件页。",
+      "skills.connectorNote": "{names} 由插件在运行时注册（连接器的入口技能属于这一类），随 CLI 与账号生效：不复制进技能集，也不能按智能体勾选，装上就全局可用。",
       "skills.builtinNote": "原生技能随安装提供、只读；保存时不复制，勾了还需要打开「包含原生技能目录」才生效。",
       "skills.builtinEmpty": "这版安装没有检测到原生技能目录。",
       "skills.customEmpty": "自定义目录里还没有技能。",
@@ -495,6 +498,9 @@ window.__ModuleLoader__.load({
       "skills.customNote": "Custom skills live in the custom directory and stay editable; saving copies the picked ones into this agent's skill pack.",
       "skills.groupCustom": "Custom skills",
       "skills.groupBuiltin": "Built-in skills",
+      "skills.groupConnector": "Plugin-registered skills",
+      "skills.connectorEmpty": "No plugin provides a skill through the registry right now. Install a connector such as Feishu, DingTalk, WeCom or Tencent Meeting and its entry skill becomes available on its own; install and authorize it on the Plugins page.",
+      "skills.connectorNote": "{names} are registered by plugins at runtime (connector entry skills belong here) and follow the CLI and the account: never copied into a skill pack, never picked per agent — installing one makes it available to every agent.",
       "skills.builtinNote": "Built-in skills ship with the install and stay read-only; they are never copied, and picking one needs “Include built-in skill roots”.",
       "skills.builtinEmpty": "No built-in skill root was found in this installation.",
       "skills.customEmpty": "The custom directory has no skills yet.",
@@ -1043,6 +1049,8 @@ window.__ModuleLoader__.load({
       const builtinSkills = skills.filter(item => item.source === 'builtin');
       const customMcps = mcps.filter(item => item.kind !== 'builtin');
       const builtinMcps = mcps.filter(item => item.kind === 'builtin');
+      // Connector skills come from installed plugins, not from any directory this editor scans.
+      const pluginSkills = (meta && meta.pluginSkills) || [];
       const customSkillDir = (meta && meta.skillDirs && meta.skillDirs.custom) || '~/.dsh/skills';
       // Shared mode rides the global mcp-manager mount, so per-agent picks have no effect there.
       const mcpPickable = draft.mcp.mode === 'dedicated';
@@ -1567,6 +1575,23 @@ window.__ModuleLoader__.load({
                               origin: originLabel(skill.origin),
                               onClick: () => skillToggle(skill.id),
                             }),
+                          ),
+                          h(
+                            'section',
+                            { key: 'connector', className: 'ags-pick-group' },
+                            h(
+                              'div',
+                              { className: 'ags-group-head' },
+                              h('span', { className: 'ags-group-title' }, t('skills.groupConnector')),
+                              h('span', { className: 'ags-group-count' }, String(pluginSkills.length)),
+                            ),
+                            h('div', { className: 'ags-group-note' }, pluginSkills.length === 0
+                              ? t('skills.connectorEmpty')
+                              : t('skills.connectorNote', {
+                                names: pluginSkills
+                                  .map(skill => (skill.provider ? `${skill.provider} · ${skill.name}` : skill.name))
+                                  .join(' / '),
+                              })),
                           ),
                         ),
                       ),

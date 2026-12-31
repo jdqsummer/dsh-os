@@ -1,6 +1,6 @@
 # dsh-skill-library
 
-DSH 的「技能库」页：把技能和 MCP 当成可管理的能力资产——看清哪些是随安装包来的**原生技能**、哪些是自己能改能删的**自定义技能**，并且在这里创建、导入、编辑、删除技能包，登记与删除自定义 MCP 服务器，内置 MCP 则以只读视图呈现。
+DSH 的「技能库」页：把技能和 MCP 当成可管理的能力资产——看清哪些是随安装包来的**原生技能**、哪些是自己能改能删的**自定义技能**，并且在这里创建、导入、编辑、删除技能包，登记与删除自定义 MCP 服务器；内置 MCP 与插件注册的技能只给说明和去插件页的入口，不在这里编辑。
 
 界面按交互稿落地：页头「能力资产」+ 两个 tab（技能 / MCP）。**没有「指令规范」tab**——指令规范属于智能体编辑页的职责，技能库里只保留能被引用和被执行的东西。
 
@@ -41,11 +41,22 @@ DSH 的「技能库」页：把技能和 MCP 当成可管理的能力资产—�
 
 自定义技能只有 `$DSH_HOME/skills` 一个来源：`~/.agents/skills` 与 profile patch 里的 `skillRoots` 都不再读取，`platformRoots()` 无参、返回单元素数组。同 id 冲突时先扫到的胜出，顺序是「自定义根 → 内置根」，与 DSH 自己的 registry rank 一致。
 
-连接器包（`packages/connector/*`）**不算内置技能**：它们随安装注册的是一个 MCP 服务，所以只出现在 MCP 页的「内置 MCP」组里，不会被当成技能展示。
+连接器包（`packages/connector/*`）**不算内置技能**：其中的 Notion / Linear / 腾讯文档 注册的是一个 MCP 服务，只出现在 MCP 页的内置组；飞书 / 钉钉 / 企业微信 / 腾讯会议 注册的是 CLI 账号加一个入口技能，那个技能走下面的「插件注册技能」。
 
 卡片上的来源小字由 `originLabel()` 翻译：`user-dsh` → 「自定义目录」，`filesystem` → 「内置」，`dsh-office` → 「Office 插件」，不把内部根名直接抛给用户。
 
 原生技能随安装包发布，卡片和抽屉都显示锁标记，底部按钮换成「复制到自定义目录」——复制出来的是 `<id>-copy`（重名继续 `-copy-2`），落在自定义目录里、状态是草稿，改完发布即可。
+
+## 插件注册技能（第三类，不进卡片网格）
+
+有一类技能不在任何目录里：插件在运行时通过 `ctx.skills.registerProvider()` 注册，`ctx.skills.list()` 里 `provider` 不是 `filesystem` / `runtime` 的条目就是它们——`dsh-cua`、`dsh-official-plugins`、`dsh-personalized-pages`、`dsh-windows-acl`，以及装了 CLI 之后才出现的连接器入口技能（`feishu`、`dingtalk`、`wecom`、`tencent-meeting`）。
+
+判据与呈现：
+
+- 数据源是 `ctx.skills.list()`，不是目录扫描；`asString(item.provider)` 落在本地集合外的才算，同名只留一条。
+- 与目录扫描结果按 id 去重：目录里有同名技能时以目录行（资产）为准，`office` 就属于这种情况，不会重复出现。
+- 不进 `counts.all` / `platform` / `builtin`，单独计 `counts.plugin`；技能 tab 底部一条只读横条列出「已就绪 n 个：provider · 名称」，右侧「去插件页」（`ctx.layout.selectPanel('plugins')`）。
+- 不给编辑、删除、复制、勾选：它们的文件在插件自己的下载缓存里、随 CLI 卸载消失，也从不复制进技能集。
 
 ## 内置 MCP 与自定义 MCP
 
