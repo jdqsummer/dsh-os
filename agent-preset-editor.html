@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能体 · 管理与新建</title>
+<style>
+  :root{
+    --bg:#0e1014; --panel:#16181d; --panel-2:#1a1d23; --panel-3:#20242c;
+    --line:#272b33; --line-strong:#343a45;
+    --text:#e8eaef; --text-2:#a2a9b8; --text-3:#6f7686;
+    --accent:#7d9bff; --accent-soft:rgba(125,155,255,.14);
+    --danger:#ff7b7b; --danger-soft:rgba(255,123,123,.12);
+    --ok:#4ecf9a; --ok-soft:rgba(78,207,154,.13);
+    --warn:#e3a740; --warn-soft:rgba(227,167,64,.13);
+    --radius:14px; --radius-sm:9px;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.28);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+  h1,h2,h3{margin:0;font-weight:600}
+
+  /* ===== 通用按钮 ===== */
+  .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line-strong);border-radius:9px;background:transparent;color:var(--text);font-size:12.5px;white-space:nowrap;transition:.15s}
+  .btn:hover{background:var(--panel-3)}
+  .btn.light{background:#fff;border-color:#fff;color:#14161a;font-weight:600}
+  .btn.light:hover{background:#e9ecf2;border-color:#e9ecf2}
+  .btn.light[disabled]{background:#3a4049;border-color:#3a4049;color:#8a919e;cursor:not-allowed}
+  .btn.tiny{height:26px;padding:0 9px;font-size:11.5px;border-radius:7px}
+  .btn.ghost{border-color:transparent;color:var(--text-2)}
+  .btn.ghost:hover{background:var(--panel-3);color:var(--text)}
+  .link{background:none;border:0;padding:0;font-size:12.5px;color:var(--text-2)}
+  .link:hover{color:var(--text)}
+
+  /* ===== 视图 ===== */
+  .view{max-width:1240px;margin:0 auto;padding:26px 30px 60px}
+  .view[hidden]{display:none}
+
+  /* ===== 列表页 ===== */
+  .page-head{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .ph-ico{width:30px;height:30px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--text-2);font-size:14px}
+  .page-head h1{font-size:19px;letter-spacing:.3px}
+  .page-head .spacer{flex:1}
+
+  .toolbar{display:flex;align-items:center;gap:12px;margin:22px 0 18px}
+  .toolbar h2{font-size:15px;flex:none}
+  .toolbar .grow{flex:1}
+  .search{position:relative;flex:1;max-width:520px}
+  .search input{width:100%;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font-size:12.5px}
+  .search input::placeholder{color:var(--text-3)}
+  .search input:focus{outline:none;border-color:var(--line-strong);background:var(--panel-2)}
+  .sel{height:36px;padding:0 30px 0 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text-2);font-size:12.5px;appearance:none;
+       background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%236f7686' stroke-width='1.4' fill='none'/></svg>");
+       background-repeat:no-repeat;background-position:right 11px center;min-width:112px}
+  .sel:focus{outline:none;border-color:var(--line-strong)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} }
+
+  .card{display:flex;flex-direction:column;padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);box-shadow:var(--shadow);transition:.16s}
+  .card:hover{border-color:var(--line-strong);background:var(--panel-2)}
+  .card-top{display:flex;align-items:flex-start;margin-bottom:14px}
+  .c-ico{width:36px;height:36px;border-radius:10px;background:var(--panel-3);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text-2)}
+  .c-badge{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid transparent}
+  .c-badge[data-s="ready"]{color:var(--ok);background:var(--ok-soft);border-color:rgba(78,207,154,.28)}
+  .c-badge[data-s="draft"]{color:var(--text-3);background:var(--panel-3);border-color:var(--line-strong)}
+  .c-name{font-size:16.5px;font-weight:600;margin-bottom:7px;letter-spacing:.2px}
+  .c-desc{font-size:12.5px;color:var(--text-2);line-height:1.65;min-height:42px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .c-tags{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 0}
+  .c-tag{font-size:11px;padding:3px 9px;border-radius:7px;border:1px solid var(--line-strong);background:var(--panel-3);color:var(--text-2)}
+  .c-div{height:1px;background:var(--line);margin:16px 0 13px}
+  .c-meta{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--text-2)}
+  .c-meta b{color:var(--text);font-weight:600}
+  .c-ver{font-size:11.5px;color:var(--text-3);margin:7px 0 16px;font-variant-numeric:tabular-nums}
+  .c-open{margin-top:auto;width:100%;height:40px;border-radius:10px;border:1px solid var(--line-strong);background:var(--panel-3);color:var(--text);font-size:12.5px}
+  .c-open:hover{background:#2a2f39;border-color:#3d444f}
+  .empty{padding:40px;text-align:center;color:var(--text-3);font-size:12.5px;border:1px dashed var(--line-strong);border-radius:var(--radius)}
+
+  /* ===== 编辑页 ===== */
+  .edit-head{display:flex;align-items:center;margin-bottom:20px}
+  .edit-head .right{margin-left:auto;display:flex;gap:14px}
+  .title-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .title-row h1{font-size:19px;letter-spacing:.3px;white-space:nowrap}
+  .title-row .spacer{flex:1}
+  .saved{font-size:11.5px;color:var(--text-3)}
+
+  .tabs{display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--line);position:relative}
+  .tabs button{height:44px;padding:0;border:0;background:none;font-size:13.5px;color:var(--text-3);position:relative;display:flex;align-items:center;gap:6px}
+  .tabs button:hover{color:var(--text-2)}
+  .tabs button[data-on="true"]{color:var(--text);font-weight:600}
+  .tabs button[data-on="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#fff;border-radius:2px}
+  .tabs .dot{width:5px;height:5px;border-radius:50%;background:var(--danger);display:none}
+  .tabs button[data-err="true"] .dot{display:block}
+  .tab-prog{margin-left:auto;font-size:11.5px;color:var(--text-3);display:flex;align-items:center;gap:8px;padding-bottom:2px}
+  .tab-prog .track{width:88px;height:4px;border-radius:2px;background:var(--panel-3);overflow:hidden}
+  .tab-prog .track i{display:block;height:100%;background:var(--ok);border-radius:2px;transition:width .2s}
+  .tab-prog .track i[data-full="false"]{background:var(--warn)}
+
+  /* 保存失败横幅 */
+  .banner{display:none;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,123,123,.3);background:var(--danger-soft);color:#ffb3b3;font-size:12px;margin-bottom:16px;line-height:1.6}
+  .banner[data-on="true"]{display:flex}
+  .banner .x{margin-left:auto;background:none;border:0;color:#ffb3b3;font-size:15px;line-height:1;padding:0 0 0 8px;opacity:.7}
+  .banner ul{margin:4px 0 0;padding-left:16px}
+
+  /* 最小集引导 */
+  .guide{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px dashed var(--line-strong);border-radius:10px;background:var(--panel);margin-bottom:16px}
+  .guide .gt{font-size:11.5px;color:var(--text-3);flex:none}
+  .g-item{font-size:11.5px;color:var(--text-3);display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;border:1px solid var(--line-strong);background:var(--panel-2)}
+  .g-item[data-ok="true"]{color:#a9d9c7;border-color:rgba(78,207,154,.3);background:var(--ok-soft)}
+  .g-item .m{font-size:9px}
+  .g-item[data-ok="true"] .m{color:var(--ok)}
+
+  .pane{padding:22px 0 0}
+  .pane[hidden]{display:none}
+  .pane-lead{font-size:12.5px;color:var(--text-2);margin-bottom:16px}
+  .panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px;margin-bottom:16px}
+  .panel.dashed{border-style:dashed;border-color:var(--line-strong)}
+  .panel h3{font-size:13px;margin-bottom:4px}
+  .panel .ph{font-size:11.5px;color:var(--text-3);margin-bottom:12px}
+
+  .role-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+  .role{height:38px;padding:0 14px;border:1px solid var(--line-strong);border-radius:9px;background:var(--panel-2);font-size:12.5px;color:var(--text);display:inline-flex;align-items:center;gap:8px}
+  .role:hover{background:var(--panel-3);border-color:#414857}
+  .role .ar{color:var(--text-3);font-size:11px}
+  .role-note{font-size:11.5px;color:var(--text-3)}
+
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field > .label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);margin-bottom:7px}
+  .req{color:var(--danger);font-size:12px}
+  .tag-o{font-size:10px;color:var(--text-3);border:1px solid var(--line-strong);border-radius:5px;padding:0 4px;line-height:1.6}
+  .tip{font-size:11.5px;color:var(--text-3);margin-top:6px;line-height:1.6}
+  .tip b{color:var(--text-2);font-weight:600}
+  .label .lnk{margin-left:auto;font-size:11.5px;color:var(--accent);background:none;border:0}
+
+  input.text, select.text, textarea.text{
+    width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel-2);
+    padding:9px 12px;font-size:12.5px;line-height:1.6;color:var(--text);
+  }
+  input.text::placeholder, textarea.text::placeholder{color:var(--text-3)}
+  input.text:focus, select.text:focus, textarea.text:focus{outline:none;border-color:#48505f;background:var(--panel-3);box-shadow:0 0 0 3px rgba(125,155,255,.12)}
+  input.text[data-invalid="true"], textarea.text[data-invalid="true"]{border-color:rgba(255,123,123,.6);background:rgba(255,123,123,.05)}
+  textarea.text{resize:vertical;min-height:70px}
+  textarea.mono{font-family:var(--mono);font-size:12px;line-height:1.7}
+  select.text{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%236f7686' stroke-width='1.4' fill='none'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+  .inline{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .inline-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media (max-width:820px){ .inline,.inline-3{grid-template-columns:1fr} }
+
+  .switch-row{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .switch-row:last-child{border-bottom:0}
+  .switch{position:relative;width:34px;height:19px;border-radius:10px;background:#3a414e;border:0;padding:0;transition:background .16s;flex:none;margin-top:2px}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .16s}
+  .switch[aria-checked="true"]{background:var(--accent)}
+  .switch[aria-checked="true"]::after{transform:translateX(15px)}
+  .switch-row .txt{min-width:0}
+  .switch-row .txt .n{font-size:12.5px;color:var(--text)}
+  .switch-row .txt .h{font-size:11.5px;color:var(--text-3);margin-top:1px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{height:30px;padding:0 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel-2);font-size:12px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
+  .chip:hover{border-color:#454d5c;background:var(--panel-3)}
+  .chip[data-on="true"]{border-color:rgba(125,155,255,.5);background:var(--accent-soft);color:#c2d0ff}
+
+  .picklist{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  @media (max-width:820px){ .picklist{grid-template-columns:1fr} }
+  .pick{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel-2)}
+  .pick:hover{border-color:#454d5c;background:var(--panel-3)}
+  .pick[data-on="true"]{border-color:rgba(125,155,255,.5);background:var(--accent-soft)}
+  .pick .ck{width:15px;height:15px;border:1px solid var(--line-strong);border-radius:5px;background:var(--panel-3);flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#0e1014}
+  .pick[data-on="true"] .ck{background:var(--accent);border-color:var(--accent);color:#0e1014}
+  .pick .info{min-width:0}
+  .pick .nm{font-size:12.5px;display:flex;align-items:center;gap:6px}
+  .pick .ct{font-size:10px;color:#9db4ff;background:rgba(125,155,255,.14);border-radius:4px;padding:0 5px;flex:none}
+  .pick .ds{font-size:11px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pick-note{font-size:11.5px;color:var(--text-3);margin-top:9px}
+
+  .pathbox{font-family:var(--mono);font-size:11.5px;color:#c6cddb;background:var(--panel-3);border:1px dashed var(--line-strong);border-radius:9px;padding:8px 11px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;word-break:break-all}
+  .pathbox .lb{font-family:var(--font);font-size:10.5px;color:var(--text-3);border:1px solid var(--line-strong);background:var(--panel-2);border-radius:5px;padding:1px 6px;flex:none}
+
+  .rep-row{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .rep-row .n{width:18px;font-size:11px;color:var(--text-3);flex:none;text-align:center;font-variant-numeric:tabular-nums}
+  .rep-row .rm{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--text-3);flex:none;font-size:15px;line-height:1}
+  .rep-row .rm:hover{background:var(--danger-soft);color:var(--danger)}
+
+  .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden;background:var(--panel-2)}
+  .seg button{height:31px;padding:0 12px;border:0;background:transparent;font-size:12px;color:var(--text-2);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:0}
+  .seg button[data-on="true"]{background:var(--panel-3);color:#fff;font-weight:600}
+  .seg button:hover{background:var(--panel-3)}
+
+  /* ===== 更多操作菜单 ===== */
+  .menu-wrap{position:relative}
+  .menu{position:absolute;right:0;top:40px;min-width:170px;padding:6px;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel-2);box-shadow:var(--shadow);display:none;z-index:30}
+  .menu[data-on="true"]{display:block}
+  .menu button{display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:7px;background:none;font-size:12.5px;color:var(--text-2)}
+  .menu button:hover{background:var(--panel-3);color:var(--text)}
+  .menu button[data-danger="true"]:hover{background:var(--danger-soft);color:var(--danger)}
+  .menu .sep{height:1px;background:var(--line);margin:5px 0}
+
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#f2f4f8;color:#14161a;font-size:12.5px;padding:9px 16px;border-radius:10px;transition:.18s;z-index:60;max-width:70vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast[data-on="true"]{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<!-- ================= 视图：列表 ================= -->
+<div class="view" id="view-list">
+  <header class="page-head">
+    <span class="ph-ico">▣</span>
+    <h1>智能体</h1>
+    <div class="spacer"></div>
+    <button class="btn light" id="btn-new">新建智能体</button>
+  </header>
+
+  <div class="toolbar">
+    <h2>业务智能体</h2>
+    <div class="search"><input id="q" placeholder="搜索名称、分类、负责人或标签"></div>
+    <div class="grow"></div>
+    <select class="sel" id="f-status">
+      <option value="all">全部状态</option>
+      <option value="ready">可交付</option>
+      <option value="draft">草稿</option>
+    </select>
+    <select class="sel" id="f-cat">
+      <option value="all">全部类别</option>
+      <option value="安全">安全</option>
+      <option value="工程">工程</option>
+      <option value="投研">投研</option>
+      <option value="内容">内容</option>
+    </select>
+  </div>
+
+  <div class="grid" id="cards"></div>
+</div>
+
+<!-- ================= 视图：新建 / 编辑 ================= -->
+<div class="view" id="view-edit" hidden>
+  <div class="edit-head">
+    <button class="link" id="btn-back">← 返回列表</button>
+    <div class="right">
+      <button class="link" id="btn-blank">新建草稿</button>
+    </div>
+  </div>
+
+  <div class="title-row">
+    <h1 id="edit-title">新建智能体</h1>
+    <span class="saved" id="saved-hint"></span>
+    <div class="spacer"></div>
+    <div class="menu-wrap">
+      <button class="btn" id="btn-more">更多操作</button>
+      <div class="menu" id="menu">
+        <button type="button" data-act="copy">复制这个智能体</button>
+        <button type="button" data-act="reset">恢复默认配置</button>
+        <div class="sep"></div>
+        <button type="button" data-act="yaml">导出补丁（管理员）</button>
+        <button type="button" data-act="del" data-danger="true">删除</button>
+      </div>
+    </div>
+    <button class="btn light" id="btn-save">保存</button>
+  </div>
+
+  <div class="banner" id="banner">
+    <span>⚠</span>
+    <div>
+      <div id="banner-text">还有必填项没完成，暂时不能保存。</div>
+      <ul id="banner-list"></ul>
+    </div>
+    <button class="x" type="button" id="banner-x">×</button>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="identity" data-on="true">身份 <span class="dot"></span></button>
+    <button type="button" data-tab="task">任务 <span class="dot"></span></button>
+    <button type="button" data-tab="caps">技能与工具 <span class="dot"></span></button>
+    <button type="button" data-tab="out">产物与门禁 <span class="dot"></span></button>
+    <div class="tab-prog">
+      <span>最小可交付集</span>
+      <span class="track"><i id="prog-bar" style="width:0%"></i></span>
+      <span id="prog-num">0/6</span>
+    </div>
+  </nav>
+
+  <form id="form" autocomplete="off">
+
+  <!-- ---------- Tab：身份 ---------- -->
+  <section class="pane" data-pane="identity">
+    <div class="guide">
+      <span class="gt">补齐这 6 项才算能交付：</span>
+      <div id="guide-items" style="display:flex;gap:7px;flex-wrap:wrap"></div>
+    </div>
+
+    <p class="pane-lead">名称与一句话职责，其他按需补充。</p>
+
+    <div class="panel dashed">
+      <h3>从常见角色开始</h3>
+      <div class="role-row" id="role-row"></div>
+      <div class="role-note">填入可编辑的职责与交付示例，插件和技能需自行选择。</div>
+    </div>
+
+    <div class="panel">
+      <div class="field inline">
+        <div>
+          <div class="label">名称 <span class="req">*</span></div>
+          <input class="text" data-field="name" placeholder="例如：漏洞情报分析员">
+        </div>
+        <div>
+          <div class="label">标识 id <span class="req">*</span></div>
+          <input class="text" data-field="id" data-mono="1" placeholder="vuln-analyst">
+          <div class="tip">小写字母开头，用于 <b>preset-&lt;id&gt;</b> 行 id 与会话记录。</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">用途说明</div>
+        <textarea class="text" data-field="desc" rows="2" placeholder="一句话说明这个智能体负责什么"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="label">业务标签 <span class="tag-o">可选</span></div>
+        <input class="text" data-field="tags" data-mono="1" placeholder="规则库发布, IPS, 灰度运营, 证据核验">
+        <div class="tip">用逗号分隔，显示在卡片上，也用于搜索。</div>
+      </div>
+
+      <div class="field">
+        <div class="label">角色与边界 <span class="req">*</span> <button class="btn tiny" type="button" id="btn-tpl" style="margin-left:auto">插入交付模板</button></div>
+        <textarea class="text mono" data-field="prefix" rows="8" placeholder="你是谁、负责什么、不做什么、语言与口吻"></textarea>
+        <div class="tip">写进 <b>persona.prefix</b>，支持 <b>{{model}}</b> 插值。这是唯一能改掉"它怎么理解任务"的地方。</div>
+      </div>
+
+      <div class="field">
+        <div class="label">补充约束 <span class="tag-o">可选</span></div>
+        <textarea class="text" data-field="suffix" rows="2" placeholder="输出格式、命名规范、必须引用的资料"></textarea>
+        <div class="tip">写进 <b>persona.suffix</b>，渲染在一方指导之后。</div>
+      </div>
+
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="false" data-switch="complete"></button>
+        <div class="txt">
+          <div class="n">完全接管系统提示词</div>
+          <div class="h">开启后 prefix 成为整段系统提示词，suffix 与其他 section 指导全部被抑制。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>运行配置</h3>
+      <div class="ph">模型固定与否，决定成本和稳定性。</div>
+      <div class="switch-row" style="border-top:1px solid var(--line)">
+        <button class="switch" type="button" role="switch" aria-checked="false" data-switch="fixedModel"></button>
+        <div class="txt">
+          <div class="n">为这个智能体固定模型</div>
+          <div class="h">关闭则跟随 profile 默认模型，换了默认它也跟着换。</div>
+        </div>
+      </div>
+      <div id="model-fields" style="margin-top:14px">
+        <div class="inline-3">
+          <div>
+            <div class="label">provider</div>
+            <select class="text" data-field="provider">
+              <option value="deepseek-account">deepseek-account</option>
+              <option value="deepseek">deepseek</option>
+              <option value="openai-compat">openai-compat</option>
+            </select>
+          </div>
+          <div>
+            <div class="label">model</div>
+            <input class="text" data-field="model" data-mono="1" placeholder="deepseek-flash">
+          </div>
+          <div>
+            <div class="label">reasoningEffort</div>
+            <select class="text" data-field="effort">
+              <option value="inherit">继承</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- Tab：任务 ---------- -->
+  <section class="pane" data-pane="task" hidden>
+    <p class="pane-lead">先写清"做完的样子"，再谈怎么跑。</p>
+
+    <div class="panel">
+      <div class="field">
+        <div class="label">目标陈述 <span class="tag-o">建议</span></div>
+        <textarea class="text" data-field="goal" rows="2" placeholder="例如：每天 09:00 汇总安全牛/FreeBuf 最新文章，输出趋势判断"></textarea>
+        <div class="tip">配合 <b>tool-goal</b> 长期留存，重启或恢复会话后目标不丢。</div>
+      </div>
+
+      <div class="field">
+        <div class="label">完成判据 <span class="req">*</span> <span style="color:var(--text-3);font-size:11px;margin-left:auto">可被验证，不是"分析清楚"</span></div>
+        <div id="criteria-list"></div>
+        <button class="btn tiny" type="button" id="btn-add-criteria">+ 增加一条</button>
+        <div class="tip">判据为空时模型会自己宣布完成 —— 交付失败最常见的原因。</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>执行方式</h3>
+      <div class="ph">决定它怎么一步步推进，而不是怎么想。</div>
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="true" data-switch="planMode"></button>
+        <div class="txt">
+          <div class="n">先计划、经批准再执行</div>
+          <div class="h">插入 plan-mode：计划通过 exit_plan_mode 提交，批准前不动文件。</div>
+        </div>
+      </div>
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="true" data-switch="todo"></button>
+        <div class="txt">
+          <div class="n">任务拆解清单</div>
+          <div class="h">tool-todo，长任务可见进度。</div>
+        </div>
+      </div>
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="false" data-switch="goalDriver"></button>
+        <div class="txt">
+          <div class="n">目标未完成时自动续行</div>
+          <div class="h">goal-round-driver：连续跑多个 Round 直到目标达成。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- Tab：技能与工具 ---------- -->
+  <section class="pane" data-pane="caps" hidden>
+    <p class="pane-lead">技能和 MCP 都从技能库引用，这里不新建。</p>
+
+    <div class="panel">
+      <div class="switch-row" style="padding-top:0">
+        <button class="switch" type="button" role="switch" aria-checked="true" data-switch="useSkills"></button>
+        <div class="txt">
+          <div class="n">允许调用技能</div>
+          <div class="h">skill-filesystem + tool-skill。关闭则技能库整块不挂载。</div>
+        </div>
+      </div>
+
+      <div id="skill-block">
+        <div class="field" style="margin-top:14px">
+          <div class="label">引用方式</div>
+          <div class="seg" id="skill-mode-seg">
+            <button type="button" data-skillmode="pack">按技能集引用</button>
+            <button type="button" data-skillmode="all">整库挂载</button>
+          </div>
+          <div class="tip" id="skill-mode-tip"></div>
+        </div>
+
+        <div class="field">
+          <div class="label">
+            从技能库引用 <span class="tag-o">可多选</span>
+            <button class="lnk" type="button" id="btn-skill-all">全选</button>
+            <button class="lnk" type="button" id="btn-skill-none">清空</button>
+          </div>
+          <div class="picklist" id="skill-picks"></div>
+          <div class="pick-note" id="skill-summary"></div>
+        </div>
+
+        <div class="field" id="skill-pack-field">
+          <div class="label">技能集目录（生成结果）</div>
+          <div class="pathbox"><span class="lb">customSkillDirs</span><span id="skill-pack-path"></span></div>
+          <div class="tip">技能是<b>目录扫描发现</b>的，配置里没有"只加载某几个技能"的字段，所以按技能集引用要由技能库把这几个技能导出到这个目录，preset 只挂该目录。</div>
+        </div>
+
+        <div class="switch-row">
+          <button class="switch" type="button" role="switch" aria-checked="false" data-switch="includeDefaultRoots"></button>
+          <div class="txt">
+            <div class="n">同时扫描用户/项目根技能</div>
+            <div class="h">对应 includeDefaultRoots。开着能用到 ~/.dsh/skills 与项目内技能，但技能集就不是唯一来源了。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>MCP 连接</h3>
+      <div class="ph">引用技能库已登记的服务，不在这里配命令和密钥。</div>
+      <div class="picklist" id="mcp-picks"></div>
+      <div class="field" style="margin-top:14px">
+        <div class="label">挂载方式</div>
+        <div class="seg" id="mcp-mode-seg">
+          <button type="button" data-mcpmode="shared">共享全局</button>
+          <button type="button" data-mcpmode="dedicated">仅本智能体</button>
+        </div>
+        <div class="tip" id="mcp-mode-tip"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>内置工具</h3>
+      <div class="ph">勾选即插入对应插件行。pwsh/bash 按平台互斥。</div>
+      <div class="chips" id="tool-chips"></div>
+    </div>
+  </section>
+
+  <!-- ---------- Tab：产物与门禁 ---------- -->
+  <section class="pane" data-pane="out" hidden>
+    <p class="pane-lead">产物怎么交、交到哪、出事时谁来兜底。</p>
+
+    <div class="panel">
+      <h3>交付</h3>
+      <div class="ph">不写清楚，结果只留在对话里。</div>
+      <div class="field">
+        <div class="label">交付说明 <span class="req">*</span></div>
+        <textarea class="text" data-field="deliverNotes" rows="3" placeholder="例如：结论写成 markdown 放 workspace，正文给趋势判断与三条可执行动作；完成后用 present 交付"></textarea>
+      </div>
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="true" data-switch="showDiff"></button>
+        <div class="txt">
+          <div class="n">改动留痕</div>
+          <div class="h">每个顶层轮次改了哪些文件可对比；由宿主提供，preset 内只做声明。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>归档</h3>
+      <div class="ph">不开归档，产物只留在本地工作区。</div>
+      <div class="switch-row" style="padding-top:0">
+        <button class="switch" type="button" role="switch" aria-checked="false" data-switch="gitArchive"></button>
+        <div class="txt">
+          <div class="n">启用 Git 归档</div>
+          <div class="h">交付物提交到指定仓库。换机器或清理会话后仍能拿回。</div>
+        </div>
+      </div>
+
+      <div id="git-fields" style="display:none">
+        <div class="field" style="margin-top:14px">
+          <div class="label">仓库本地路径 <span class="req">*</span></div>
+          <input class="text" data-field="gitRepo" data-mono="1" placeholder="D:/archive/deliverables">
+          <div class="tip">已 clone 的工作副本；归档走这个副本，不重新 clone。</div>
+        </div>
+        <div class="field">
+          <div class="label">远端地址 <span class="tag-o">可选</span></div>
+          <input class="text" data-field="gitRemote" data-mono="1" placeholder="https://github.com/jdqsummer/deliverables.git">
+        </div>
+        <div class="field inline">
+          <div>
+            <div class="label">分支</div>
+            <input class="text" data-field="gitBranch" data-mono="1" placeholder="main">
+          </div>
+          <div>
+            <div class="label">产物子目录</div>
+            <input class="text" data-field="gitSubdir" data-mono="1" placeholder="agents/{{id}}/">
+          </div>
+        </div>
+        <div class="field">
+          <div class="label">提交信息模板</div>
+          <input class="text" data-field="gitCommit" data-mono="1" placeholder="chore(deliverable): {{agent}} {{date}} {{summary}}">
+          <div class="tip">支持 <b>{{agent}} {{date}} {{summary}} {{round}}</b> 占位，由归档插件填充。</div>
+        </div>
+        <div class="field inline">
+          <div>
+            <div class="label">推送策略</div>
+            <select class="text" data-field="gitPush">
+              <option value="push">提交并推送</option>
+              <option value="commit">只提交，不推送</option>
+            </select>
+          </div>
+          <div>
+            <div class="label">触发时机</div>
+            <select class="text" data-field="gitWhen">
+              <option value="round">每个顶层轮次结束</option>
+              <option value="deliver">调用 present 交付时</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <div class="label">凭据来源</div>
+          <select class="text" data-field="gitCred">
+            <option value="manager">系统凭据管理器（GCM）</option>
+            <option value="ssh">SSH 密钥</option>
+            <option value="env">环境变量 token</option>
+          </select>
+        </div>
+        <div class="pathbox"><span class="lb">待实现</span><span>@local/dsh-deliverable-git · archive_deliverable 工具 + 轮次结束钩子</span></div>
+        <div class="tip">DSH 没有内置 git 工具包。就绪前可降级为 tool-pwsh + 人设指令，但没有幂等与门禁保护。</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>门禁</h3>
+      <div class="ph">权限、审批、循环卫生与上下文预算。</div>
+      <div class="field">
+        <div class="label">权限档 <span class="req">*</span></div>
+        <div class="seg" id="perm-seg">
+          <button type="button" data-perm="read-only">read-only</button>
+          <button type="button" data-perm="workspace-write">workspace-write</button>
+          <button type="button" data-perm="danger-full-access">danger-full-access</button>
+        </div>
+        <div class="tip">对应 profile 的 <b>permission-presets</b> 三档；preset 内不覆盖，避免与全局策略打架。</div>
+      </div>
+      <div class="field inline">
+        <div>
+          <div class="label">审批</div>
+          <select class="text" data-field="approval">
+            <option value="ask">ask（每次询问）</option>
+            <option value="never">never（不询问）</option>
+          </select>
+        </div>
+        <div>
+          <div class="label">压缩阈值 thresholdChars</div>
+          <input class="text" data-field="threshold" data-mono="1" value="8192">
+        </div>
+      </div>
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="true" data-switch="guard"></button>
+        <div class="txt">
+          <div class="n">循环卫生（重复调用提醒 / 超时策略）</div>
+          <div class="h">这道闸由宿主提供；勾选表示这个智能体必须带它。</div>
+        </div>
+      </div>
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="true" data-switch="compaction"></button>
+        <div class="txt">
+          <div class="n">上下文压缩</div>
+          <div class="h">长任务不在 token 上限处崩，靠它把旧结果收窄。</div>
+        </div>
+      </div>
+      <div class="switch-row">
+        <button class="switch" type="button" role="switch" aria-checked="true" data-switch="progress"></button>
+        <div class="txt">
+          <div class="n">进度可见</div>
+          <div class="h">用户能看到它卡在哪一步。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 静态示例：技能库 / MCP 注册表 ================= */
+  var SKILL_LIB = [
+    {id:'sec-news',    name:'安全资讯解读',   cat:'安全', desc:'按来源汇总资讯并给趋势判断'},
+    {id:'agent-sec',   name:'Agent 安全评估', cat:'安全', desc:'按攻击链评估 Agent 风险'},
+    {id:'vuln-intel',  name:'漏洞情报研判',   cat:'安全', desc:'CVE 影响面与修复优先级'},
+    {id:'fin-report',  name:'财报基本面分析', cat:'投研', desc:'财报拆解与估值区间'},
+    {id:'sheet-model', name:'表格建模',       cat:'投研', desc:'数据清洗与财务模型'},
+    {id:'ppt-build',   name:'PPT 成稿',       cat:'办公', desc:'按大纲生成可编辑幻灯片'},
+    {id:'shortvideo',  name:'短视频口播',     cat:'内容', desc:'口播稿与剪辑要点'},
+    {id:'git-flow',    name:'Git 工作流',     cat:'工程', desc:'分支、提交与冲突处理'}
+  ];
+
+  var MCP_LIB = [
+    {id:'lark',    name:'飞书',   transport:'http',  url:'https://mcp.lark.example/mcp',                                  desc:'文档、消息、日历'},
+    {id:'github',  name:'GitHub', transport:'stdio', command:'npx', args:['-y','@modelcontextprotocol/server-github'], desc:'仓库、PR、Issue'},
+    {id:'browser', name:'浏览器', transport:'stdio', command:'npx', args:['-y','@playwright/mcp'],                      desc:'页面操作与抓取'},
+    {id:'map',     name:'地图',   transport:'http',  url:'https://mcp.map.example/mcp',                                   desc:'地点、路线、周边'}
+  ];
+
+  var TOOLS = [
+    {k:'pwsh',          rid:'tool-pwsh',          pkg:'@deepseek-ai/dsh-tool-pwsh',      label:'PowerShell', dis:"disabled: !!js process.platform !== 'win32'"},
+    {k:'bash',          rid:'tool-bash',          pkg:'@deepseek-ai/dsh-tool-bash',      label:'Bash',       dis:"disabled: !!js process.platform === 'win32'"},
+    {k:'fs',            rid:'tool-fs',            pkg:'@deepseek-ai/dsh-tool-fs',        label:'文件读写'},
+    {k:'fs-search',     rid:'tool-fs-search',     pkg:'@deepseek-ai/dsh-tool-fs-search', label:'文件检索', cfg:['sampleOverCapGlobResults: false']},
+    {k:'web',           rid:'tool-web',           pkg:'@deepseek-ai/dsh-tool-web',       label:'联网',     cfg:['fetch: true','searchTimeoutMs: 60000']},
+    {k:'document',      rid:'tool-document',      pkg:'@deepseek-ai/dsh-tool-document',  label:'文档解析'},
+    {k:'jobs',          rid:'tool-jobs',          pkg:'@deepseek-ai/dsh-tool-jobs',      label:'后台任务'},
+    {k:'schedule',      rid:'tool-schedule',      pkg:'@deepseek-ai/dsh-tool-schedule',  label:'定时任务'},
+    {k:'ask-user',      rid:'tool-ask-user',      pkg:'@deepseek-ai/dsh-tool-ask-user',  label:'问用户'},
+    {k:'subagent-ctl',  rid:'tool-subagent-control', pkg:'@deepseek-ai/dsh-tool-subagent-control', label:'子智能体控制', cfg:['interrupt: false']},
+    {k:'subagent',      rid:'tool-subagent',      pkg:'@deepseek-ai/dsh-tool-subagent',  label:'子智能体',  cfg:['provider: spawn','toolName: subagent','modelSelection: true','modelDiscovery: true']},
+    {k:'subagent-fork', rid:'tool-subagent-fork', pkg:'@deepseek-ai/dsh-tool-subagent',  label:'子智能体·分叉', cfg:['provider: fork','toolName: subagent_fork']},
+    {k:'present',       rid:'present',            pkg:'@deepseek-ai/dsh-tool-present',   label:'交付卡片'},
+    {k:'cordis',        rid:'tool-cordis',        pkg:'@deepseek-ai/dsh-tool-cordis',    label:'Cordis 自省'},
+    {k:'plugin-manager',rid:'tool-plugin-manager',pkg:'@deepseek-ai/dsh-plugin-manager/tools', label:'插件管理', dis:'disabled: !!js "!ctx.get(\'profileContext\')"'}
+  ];
+
+  var DEFAULT_TOOLS = ['pwsh','fs','fs-search','web','document','present','ask-user','jobs','subagent'];
+
+  var ROLE_TPL = [
+    {name:'漏洞情报分析员', cat:'安全', tags:'漏洞情报, CVE, 影响面, 修复优先级',
+     desc:'按 CVE 与厂商公告判断影响面，给出修复优先级与验证方式。',
+     prefix:'你是漏洞情报分析员。\n从 CVE 编号、受影响版本、利用条件三层判断影响面，区分"能打""能打但有前提""打不到"。\n交付前必须满足：每个结论标注受影响版本区间与利用前提；优先级能对应到资产清单。\n交付物形态：markdown 情报简报，落 workspace/reports/，用 present 交付。\n约束：不给出可直接复现的攻击步骤，只给判断与处置建议。',
+     goal:'按批次研判新披露漏洞的影响面并给出处置优先级',
+     criteria:['每条结论含受影响版本区间','优先级能对应到资产清单','给出验证方式（非攻击步骤）'],
+     deliver:'情报简报写成 markdown 落 workspace/reports/，命名含日期与批次；用 present 交付，正文首段给一句话结论。'},
+    {name:'IPS 规则开发', cat:'安全', tags:'规则库发布, IPS, 规则开发, 误报控制',
+     desc:'把情报转成可上线的 IPS 规则，控制误报与性能开销。',
+     prefix:'你是 IPS 规则工程师。\n先确认攻击特征与正常流量边界，再写规则；每条规则必须说明命中逻辑与可能的误报面。\n交付前必须满足：规则能通过语法检查；给出误报评估与回滚方式。\n交付物形态：规则文件 + 变更说明，用 present 交付。\n约束：不修改他人规则，不跳过评审直接发布。',
+     goal:'按情报产出可评审的 IPS 规则与变更说明',
+     criteria:['规则通过语法检查','每条规则给出误报评估','附回滚方式'],
+     deliver:'规则文件与变更说明放 workspace/rules/，用 present 交付，正文列命中逻辑与误报面。'},
+    {name:'规则覆盖核验', cat:'安全', tags:'规则库发布, 覆盖核验, 证据链',
+     desc:'核验规则集对目标攻击面的覆盖度，逐项给证据。',
+     prefix:'你是规则覆盖核验员。\n按攻击面清单逐项核对规则覆盖，缺哪块、差在哪条，都落到具体规则 id。\n交付前必须满足：覆盖结论逐条附证据（规则 id 或测试样本）；缺口给出补法。\n交付物形态：覆盖矩阵 + 缺口清单，用 present 交付。\n约束：不只给百分比结论，必须有明细。',
+     goal:'按攻击面清单核验规则覆盖度并输出缺口清单',
+     criteria:['覆盖结论逐条附规则 id 证据','缺口清单给出补法','覆盖率可复算'],
+     deliver:'覆盖矩阵与缺口清单写成表格文件放 workspace/，用 present 交付。'},
+    {name:'规则灰度运营分析员', cat:'安全', tags:'规则库发布, 灰度运营, 证据核验',
+     desc:'按发布批次、SID 与观察窗口分析原始日志，逐 SID 交付误报证据与晋级建议。',
+     prefix:'你是规则灰度运营分析员。\n按固定发布批次、SID 与观察窗口分析原始日志，逐 SID 给出误报证据与晋级、返工或继续观察建议。\n交付前必须满足：每个 SID 有样本证据；建议能对应到观察窗口数据。\n交付物形态：逐 SID 结论表，用 present 交付。\n约束：不代替发布审批与产线验收。',
+     goal:'按批次分析灰度期原始日志，逐 SID 给出晋级建议',
+     criteria:['每个 SID 附样本证据','建议对应观察窗口数据','结论可直接进发布评审'],
+     deliver:'逐 SID 结论表放 workspace/gray/，用 present 交付，正文给批次结论。'}
+  ];
+
+  function baseAgent(o){
+    var a = {
+      id:'agent', name:'', desc:'', tags:'', cat:'安全',
+      prefix:'', suffix:'', complete:false,
+      goal:'', criteria:[''],
+      planMode:true, todo:true, goalDriver:false,
+      fixedModel:false, provider:'deepseek-account', model:'deepseek-flash', effort:'inherit',
+      useSkills:true, skillMode:'pack', skills:[], includeDefaultRoots:false,
+      mcpMode:'shared', mcps:[],
+      tools:DEFAULT_TOOLS.slice(),
+      deliverNotes:'', showDiff:true,
+      gitArchive:false, gitRepo:'', gitRemote:'', gitBranch:'main', gitSubdir:'agents/{{id}}/',
+      gitCommit:'chore(deliverable): {{agent}} {{date}} {{summary}}', gitPush:'push', gitWhen:'round', gitCred:'manager',
+      permission:'workspace-write', approval:'ask',
+      guard:true, compaction:true, threshold:'8192', progress:true,
+      order:10, version:'v1', updated:'2026/12/31 15:20:00'
+    };
+    for(var k in o){ a[k] = o[k]; }
+    return a;
+  }
+
+  var SEEDS = [
+    baseAgent({
+      id:'vuln-analyst', name:'漏洞情报分析员', cat:'安全',
+      desc:'按 CVE 与厂商公告判断影响面，给出修复优先级与验证方式。',
+      tags:'漏洞情报, CVE, 影响面, 修复优先级',
+      prefix:ROLE_TPL[0].prefix, goal:ROLE_TPL[0].goal, criteria:ROLE_TPL[0].criteria.slice(),
+      deliverNotes:ROLE_TPL[0].deliver,
+      skills:['vuln-intel','sec-news','agent-sec'],
+      mcpMode:'dedicated', mcps:['github','browser'],
+      tools:['web','fs','fs-search','document','present','ask-user','jobs','subagent','schedule'],
+      gitArchive:true, gitRepo:'D:/archive/deliverables', gitRemote:'https://github.com/jdqsummer/deliverables.git',
+      gitSubdir:'agents/{{id}}/', gitWhen:'round',
+      permission:'read-only', order:10, version:'v2', updated:'2026/12/31 15:17:46'
+    }),
+    baseAgent({
+      id:'secops', name:'安全运营助手', cat:'安全',
+      desc:'盯资讯与漏洞情报，输出可执行结论，每条带来源与时间。',
+      tags:'安全资讯, 趋势判断, 情报汇总',
+      prefix:'你是一名安全运营分析师。\n观点必须给出来源与时间，区分"事实""推断""建议"三层。\n交付前必须满足：每条结论都有可点开的来源；趋势判断给出观察指标与时间窗。\n交付物形态：markdown 报告，落在 workspace，正文首段给一句话结论。\n约束：不传播未证实的情报，不给出攻击操作步骤。',
+      suffix:'报告结构固定为：一句话结论 / 关键事实 / 趋势判断 / 三条可执行动作。',
+      goal:'汇总指定来源的最新安全资讯，产出趋势判断与可执行动作',
+      criteria:['每条事实带来源链接与日期','趋势判断含观察指标与时间窗','给出三条可执行动作'],
+      planMode:false, goalDriver:true,
+      fixedModel:true, model:'deepseek-pro', effort:'high',
+      skills:['sec-news','shortvideo'], includeDefaultRoots:true,
+      mcpMode:'shared', mcps:['lark','browser'],
+      tools:['web','fs','fs-search','document','present','ask-user','schedule','jobs','subagent'],
+      deliverNotes:'报告写成 markdown 放 workspace/reports/，命名含日期；用 present 交付文件卡片，正文给一句话结论。',
+      showDiff:false, permission:'read-only', order:20, version:'v3', updated:'2026/12/31 14:02:11'
+    }),
+    baseAgent({
+      id:'rule-dev', name:'IPS 规则开发', cat:'安全',
+      desc:'把情报转成可上线的 IPS 规则，控制误报与性能开销。',
+      tags:'规则库发布, IPS, 规则开发',
+      prefix:ROLE_TPL[1].prefix, goal:ROLE_TPL[1].goal, criteria:ROLE_TPL[1].criteria.slice(),
+      deliverNotes:ROLE_TPL[1].deliver,
+      skills:['vuln-intel','git-flow'],
+      mcpMode:'dedicated', mcps:['github'],
+      tools:['pwsh','fs','fs-search','document','present','ask-user','jobs'],
+      gitArchive:true, gitRepo:'D:/archive/rules', gitSubdir:'rules/{{id}}/', gitWhen:'deliver',
+      permission:'workspace-write', order:30, version:'v1', updated:'2026/12/31 11:40:05'
+    }),
+    baseAgent({
+      id:'gray-analysis', name:'规则灰度运营分析员', cat:'安全',
+      desc:'按发布批次、SID 与观察窗口分析原始日志，逐 SID 交付误报证据与晋级建议。',
+      tags:'规则库发布, 灰度运营, 证据核验',
+      prefix:ROLE_TPL[3].prefix, goal:ROLE_TPL[3].goal, criteria:ROLE_TPL[3].criteria.slice(),
+      deliverNotes:ROLE_TPL[3].deliver,
+      skills:['vuln-intel'],
+      tools:['fs','fs-search','document','present','ask-user','jobs'],
+      permission:'read-only', order:40, version:'v1', updated:'2026/12/31 09:12:30'
+    }),
+    baseAgent({
+      id:'fin-analyst', name:'财报分析助手', cat:'投研',
+      desc:'按财报做基本面与估值判断，先给结论再给依据。',
+      tags:'财报分析, DCF, 分红, 现金流',
+      skills:['fin-report'],
+      tools:['web','fs','document','present','ask-user'],
+      permission:'read-only', order:50, version:'v1', updated:'2026/12/30 21:05:44'
+    })
+  ];
+
+  var state = { agents: SEEDS.map(function(a){ return JSON.parse(JSON.stringify(a)); }), currentId: SEEDS[0].id, seq: 5, tab:'identity', query:'', fStatus:'all', fCat:'all' };
+
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function byId(id){ for(var i=0;i<state.agents.length;i++){ if(state.agents[i].id===id) return state.agents[i]; } return null; }
+  function cur(){ return byId(state.currentId) || state.agents[0]; }
+  function $ (s){ return document.querySelector(s); }
+  function $$(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function skillById(id){ for(var i=0;i<SKILL_LIB.length;i++){ if(SKILL_LIB[i].id===id) return SKILL_LIB[i]; } return null; }
+  function mcpById(id){ for(var i=0;i<MCP_LIB.length;i++){ if(MCP_LIB[i].id===id) return MCP_LIB[i]; } return null; }
+  function tagList(a){ return String(a.tags||'').split(/[,，]/).map(function(s){ return s.trim(); }).filter(Boolean); }
+
+  /* ================= 补丁生成（仅管理员导出用） ================= */
+  var IND_ROW='          - ', IND_ROW2='            ', IND_CFG='              ';
+  function q(s){ s=String(s==null?'':s); if(!s) return '""'; return '"'+s.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n')+'"'; }
+  function oneLine(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
+  function pushRow(out, rid, pkg, opts){
+    opts = opts || {};
+    out.push(IND_ROW + 'id: ' + rid);
+    out.push(IND_ROW2 + 'name: ' + q(pkg));
+    if(opts.dis) out.push(IND_ROW2 + opts.dis);
+    var cfg = opts.cfg || [];
+    if(cfg.length){ out.push(IND_ROW2 + 'config:'); for(var i=0;i<cfg.length;i++) out.push(IND_CFG + cfg[i]); }
+  }
+  function blockLines(indent, key, text){
+    var lines = [indent + key + ': |-'];
+    String(text||'').split('\n').forEach(function(l){ lines.push(indent + '  ' + (l||'')); });
+    return lines;
+  }
+  function packDir(id){ return '~/.dsh/skill-packs/' + (id||'unnamed'); }
+
+  function buildYaml(a){
+    var out = [];
+    out.push('# 追加到 ~/.dsh/profiles/web/cordis.patch.yml 末尾');
+    out.push('# 注册表不接受写回：preset 在启动时装配，保存后重启 dsh web 生效');
+    out.push('- insert:');
+    out.push('    - id: preset-' + (a.id||'unnamed'));
+    out.push("      name: '@deepseek-ai/dsh-agent-preset'");
+    out.push('      config:');
+    out.push('        id: ' + (a.id||'unnamed'));
+    if(a.name) out.push('        name: ' + q(a.name));
+    if(oneLine(a.desc)) out.push('        description: ' + q(oneLine(a.desc)));
+    out.push('        order: ' + (a.order||10));
+    out.push('        plugins:');
+
+    var pc = blockLines(IND_CFG,'prefix',a.prefix||'');
+    if(a.suffix) pc = pc.concat(blockLines(IND_CFG,'suffix',a.suffix));
+    if(a.complete) pc.push(IND_CFG + 'complete: true');
+    pushRow(out,'persona','@deepseek-ai/dsh-persona',{cfg:pc});
+    if(a.progress) pushRow(out,'progress-updates','@deepseek-ai/dsh-progress-updates');
+    pushRow(out,'agent-instructions','@deepseek-ai/dsh-agent-instructions',{cfg:['maxBytes: 65536']});
+    pushRow(out,'time-context','@deepseek-ai/dsh-time-context');
+
+    if(a.fixedModel){
+      var mc = ['provider: ' + (a.provider||'deepseek-account')];
+      if(a.model) mc.push('model: ' + a.model);
+      if(a.effort && a.effort !== 'inherit') mc.push('reasoningEffort: ' + a.effort);
+      pushRow(out,'model','@deepseek-ai/dsh-agent-default-model',{cfg:mc});
+    }
+
+    for(var i=0;i<TOOLS.length;i++){
+      var t = TOOLS[i];
+      if(a.tools.indexOf(t.k) < 0) continue;
+      pushRow(out,t.rid,t.pkg,{cfg:t.cfg,dis:t.dis});
+    }
+
+    if(a.useSkills){
+      var sc = ['customSkillDirs:'];
+      sc.push('  - ' + (a.skillMode === 'pack' ? packDir(a.id) : '~/.dsh/skills'));
+      sc.push('includeDefaultRoots: ' + (a.includeDefaultRoots ? 'true' : 'false'));
+      pushRow(out,'skill-filesystem','@deepseek-ai/dsh-skill-filesystem',{cfg:sc});
+      pushRow(out,'tool-skill','@deepseek-ai/dsh-tool-skill');
+      if(a.skillMode === 'pack' && a.skills.length){
+        out.push('          # ↑ 技能集由技能库导出，内容：' + a.skills.map(function(id){ var s=skillById(id); return s?s.name:id; }).join('、'));
+      }
+    }
+
+    if(a.mcps.length && a.mcpMode === 'dedicated'){
+      a.mcps.forEach(function(id){
+        var m = mcpById(id); if(!m) return;
+        var cfg = ['transport: ' + m.transport,'serverName: ' + m.id];
+        if(m.transport === 'stdio'){
+          cfg.push('command: ' + m.command); cfg.push('args:');
+          (m.args||[]).forEach(function(x){ cfg.push('  - ' + x); });
+        } else { cfg.push('url: ' + m.url); }
+        pushRow(out,'mcp-' + m.id,'@deepseek-ai/dsh-mcp-client',{cfg:cfg});
+      });
+    }
+
+    pushRow(out,'command-goal','@deepseek-ai/dsh-command-goal');
+    pushRow(out,'tool-goal','@deepseek-ai/dsh-tool-goal');
+
+    if(a.planMode){
+      out.push(IND_ROW + 'id: planning');
+      out.push(IND_ROW2 + 'name: cordis:group');
+      out.push(IND_ROW2 + 'group: true');
+      out.push(IND_ROW2 + 'isolate:');
+      out.push(IND_CFG + 'planMode: true');
+      out.push(IND_ROW2 + 'config:');
+      out.push(IND_CFG + '- id: plan-mode');
+      out.push(IND_CFG + "  name: '@deepseek-ai/dsh-plan-mode'");
+      out.push(IND_CFG + '  config:');
+      out.push(IND_CFG + '    # section：沿用标准 preset 的 plan-mode 指令全文');
+      out.push(IND_CFG + '    section: |-');
+      out.push(IND_CFG + '      You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode.');
+    }
+
+    if(a.compaction){
+      out.push(IND_ROW + 'id: compaction');
+      out.push(IND_ROW2 + 'name: cordis:group');
+      out.push(IND_ROW2 + 'group: true');
+      out.push(IND_ROW2 + 'isolate:');
+      out.push(IND_CFG + 'compaction: true');
+      out.push(IND_CFG + 'toolResultPruner: true');
+      out.push(IND_ROW2 + 'config:');
+      out.push(IND_CFG + '- id: compaction-basic');
+      out.push(IND_CFG + "  name: '@deepseek-ai/dsh-compaction-basic'");
+      out.push(IND_CFG + '- id: command-compact');
+      out.push(IND_CFG + "  name: '@deepseek-ai/dsh-command-compact'");
+      out.push(IND_CFG + '- id: tool-result-pruner');
+      out.push(IND_CFG + "  name: '@deepseek-ai/dsh-compaction-tool-result-pruner'");
+      out.push(IND_CFG + '  config:');
+      out.push(IND_CFG + '    thresholdChars: ' + (a.threshold||8192));
+      out.push(IND_CFG + '    headChars: 4096');
+      out.push(IND_CFG + '    tailChars: 1024');
+    }
+
+    if(a.gitArchive){
+      var gc = ['repoPath: ' + (a.gitRepo||'')];
+      if(a.gitRemote) gc.push('remote: ' + a.gitRemote);
+      gc.push('branch: ' + (a.gitBranch||'main'));
+      if(a.gitSubdir) gc.push('subdir: ' + q(a.gitSubdir));
+      gc.push('commitTemplate: ' + q(a.gitCommit||''));
+      gc.push('push: ' + (a.gitPush === 'push' ? 'true' : 'false'));
+      gc.push('trigger: ' + (a.gitWhen||'round'));
+      gc.push('credentials: ' + (a.gitCred||'manager'));
+      pushRow(out,'deliverable-git','@local/dsh-deliverable-git',{cfg:gc});
+    }
+
+    var notes = [];
+    if(a.mcps.length && a.mcpMode === 'shared'){
+      notes.push('MCP ' + a.mcps.map(function(id){ var m=mcpById(id); return m?m.name:id; }).join('、') + ' 由 mcp-manager 全局挂载，工具对所有智能体可见');
+    }
+    if(!a.gitArchive) notes.push('未启用 Git 归档：产物只留在本地工作区');
+    if(a.gitArchive) notes.push('@local/dsh-deliverable-git 为待实现插件');
+    if(a.guard) notes.push('guard（repeat-tool-reminder / timeout-policy）由宿主 web bundle 提供');
+    if(a.showDiff) notes.push('workspace-changes 由宿主提供');
+    notes.push('permission：' + (a.permission||'workspace-write') + ' / approval ' + (a.approval||'ask') + '，在 profile 的 permission-presets 生效');
+    out.push('');
+    notes.forEach(function(n){ out.push('# ' + n); });
+    return out.join('\n');
+  }
+
+  /* ================= 校验 ================= */
+  var TAB_OF = {
+    name:'identity', id:'identity', prefix:'identity', model:'identity',
+    criteria:'task', goal:'task',
+    tools:'caps', skills:'caps', mcp:'caps',
+    deliver:'out', git:'out', perm:'out', misc:'out'
+  };
+
+  function check(a){
+    var issues = [];
+    function add(lv, text, key){ issues.push({lv:lv, text:text, tab:TAB_OF[key]||'out'}); }
+
+    if(!a.name) add('error','名称还没填','name');
+    if(!a.id || !/^[a-z][a-z0-9-]*$/.test(a.id)) add('error','标识 id 需小写字母开头，只能含小写字母、数字、连字符','id');
+    if(state.agents.filter(function(x){ return x.id === a.id; }).length > 1) add('error','标识 id 与其他智能体重复','id');
+    if(!a.prefix || !a.prefix.trim()) add('error','角色与边界为空，它不知道自己要做什么','prefix');
+    var crit = a.criteria.filter(function(c){ return c && c.trim(); });
+    if(!crit.length) add('error','完成判据为空，模型会自己宣布完成','criteria');
+    if(!a.tools.length) add('error','没有勾选任何内置工具','tools');
+
+    if(!a.deliverNotes || !a.deliverNotes.trim()) add('warn','交付说明为空，产物会散落在对话里','deliver');
+    if(a.tools.indexOf('present') < 0 && a.deliverNotes && a.deliverNotes.trim()) add('warn','写了交付说明但没开 present，结果无法变成卡片','deliver');
+    if(a.useSkills && a.skillMode === 'pack' && !a.skills.length) add('warn','按技能集引用但一个技能都没选','skills');
+    if(!a.useSkills && a.skills.length) add('warn','已关闭技能调用，但还引用着 ' + a.skills.length + ' 个技能','skills');
+    if(a.mcpMode === 'dedicated' && !a.mcps.length) add('info','选了"仅本智能体"但没选 MCP 服务','mcp');
+    if(a.gitArchive && !a.gitRepo) add('error','已启用 Git 归档但仓库本地路径为空','git');
+    if(a.gitArchive && a.gitPush === 'push' && !a.gitRemote) add('warn','推送策略是"提交并推送"但远端地址为空','git');
+    if(a.gitArchive && a.gitWhen === 'deliver' && a.tools.indexOf('present') < 0) add('warn','归档时机是"present 交付时"，但没开 present 工具','git');
+    if(!a.gitArchive) add('info','未启用 Git 归档，产物只留在本地工作区','git');
+    if(a.fixedModel && !a.model) add('warn','已开启固定模型但 model 为空','model');
+    if(a.complete) add('warn','complete 会抑制 suffix 与其他 section 指导','prefix');
+    if(a.permission === 'danger-full-access' && a.approval === 'never') add('warn','全权限 + 不审批，只适合一次性任务','perm');
+    if(!a.planMode && !a.guard) add('warn','既没有计划审批也没有循环卫生','misc');
+
+    var errs = issues.filter(function(i){ return i.lv === 'error'; });
+    var caps = a.tools.length + (a.useSkills ? a.skills.length : 0);
+    var min = [
+      {key:'名称',       sub:a.name ? '' : '必填', ok: !!a.name, tab:'identity'},
+      {key:'角色与边界', sub:a.prefix && a.prefix.trim() ? '' : '必填', ok: !!(a.prefix && a.prefix.trim()), tab:'identity'},
+      {key:'完成判据',   sub: crit.length ? crit.length + ' 条' : '必填', ok: crit.length > 0, tab:'task'},
+      {key:'模型',       sub: a.fixedModel ? (a.model||'未填') : '继承默认', ok: !a.fixedModel || !!a.model, tab:'identity'},
+      {key:'能力',       sub: a.useSkills ? (a.skills.length + ' 技能 · ' + a.tools.length + ' 工具') : (a.tools.length + ' 工具'), ok: caps > 0, tab:'caps'},
+      {key:'交付说明',   sub: a.deliverNotes && a.deliverNotes.trim() ? '' : '必填', ok: !!(a.deliverNotes && a.deliverNotes.trim()), tab:'out'}
+    ];
+    return {issues:issues, errors:errs, min:min, blocked: errs.length > 0};
+  }
+  function isReady(a){ var r = check(a); return !r.blocked && r.min.every(function(m){ return m.ok; }); }
+
+  /* ================= 列表 ================= */
+  function matchFilter(a){
+    if(state.fStatus === 'ready' && !isReady(a)) return false;
+    if(state.fStatus === 'draft' && isReady(a)) return false;
+    if(state.fCat !== 'all' && a.cat !== state.fCat) return false;
+    var qy = state.query.trim().toLowerCase();
+    if(!qy) return true;
+    return [a.name,a.desc,a.tags,a.cat,a.id].join(' ').toLowerCase().indexOf(qy) >= 0;
+  }
+
+  function renderCards(){
+    var list = state.agents.filter(matchFilter);
+    var box = $('#cards');
+    if(!list.length){
+      box.innerHTML = '<div class="empty">没有匹配的智能体。清空搜索条件，或新建一个。</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(a){
+      var ready = isReady(a);
+      var tags = tagList(a).slice(0,5);
+      var toolN = a.tools.length, skillN = a.useSkills ? a.skills.length : 0;
+      var ico = a.cat === '安全' ? '⛨' : a.cat === '投研' ? '◧' : a.cat === '内容' ? '✎' : '⌘';
+      return '<article class="card">' +
+        '<div class="card-top"><span class="c-ico">' + ico + '</span>' +
+          '<span class="c-badge" data-s="' + (ready ? 'ready' : 'draft') + '">' + (ready ? '可交付' : '草稿') + '</span></div>' +
+        '<div class="c-name">' + (esc(a.name) || '未命名智能体') + '</div>' +
+        '<div class="c-desc">' + (esc(a.desc) || '还没写用途说明。') + '</div>' +
+        '<div class="c-tags">' + (tags.length ? tags.map(function(t){ return '<span class="c-tag">' + esc(t) + '</span>'; }).join('') : '<span class="c-tag">未打标签</span>') + '</div>' +
+        '<div class="c-div"></div>' +
+        '<div class="c-meta"><span><b>' + skillN + '</b> 技能</span><span><b>' + toolN + '</b> 工具</span>' +
+          (a.gitArchive ? '<span>Git 归档</span>' : '') + '</div>' +
+        '<div class="c-ver">' + esc(a.version) + '  ·  ' + esc(a.updated) + '</div>' +
+        '<button class="c-open" type="button" data-open="' + esc(a.id) + '">查看智能体 →</button>' +
+      '</article>';
+    }).join('');
+  }
+
+  /* ================= 编辑页 ================= */
+  function renderRoleTpl(){
+    $('#role-row').innerHTML = ROLE_TPL.map(function(r,i){
+      return '<button class="role" type="button" data-role="' + i + '">' + esc(r.name) + ' <span class="ar">↗</span></button>';
+    }).join('');
+  }
+
+  function renderToolChips(){
+    var a = cur();
+    $('#tool-chips').innerHTML = TOOLS.map(function(t){
+      return '<button class="chip" type="button" data-tool="' + t.k + '" data-on="' + (a.tools.indexOf(t.k)>=0) + '">' + esc(t.label) + '</button>';
+    }).join('');
+  }
+
+  function renderSkillPicks(){
+    var a = cur();
+    $('#skill-picks').innerHTML = SKILL_LIB.map(function(s){
+      var on = a.skills.indexOf(s.id) >= 0;
+      return '<button class="pick" type="button" data-skill="' + s.id + '" data-on="' + on + '">' +
+        '<span class="ck">' + (on ? '✓' : '') + '</span>' +
+        '<span class="info"><span class="nm">' + esc(s.name) + '<span class="ct">' + esc(s.cat) + '</span></span>' +
+        '<span class="ds">' + esc(s.desc) + '</span></span></button>';
+    }).join('');
+    var names = a.skills.map(function(id){ var s=skillById(id); return s?s.name:id; });
+    $('#skill-summary').textContent = a.skills.length ? ('已引用 ' + a.skills.length + ' 个：' + names.join('、')) : '未引用任何技能（来自技能库）';
+    $$('#skill-mode-seg button').forEach(function(b){ b.setAttribute('data-on', String(b.getAttribute('data-skillmode') === a.skillMode)); });
+    $('#skill-pack-field').style.display = a.skillMode === 'pack' ? '' : 'none';
+    $('#skill-pack-path').textContent = a.skillMode === 'pack' ? packDir(a.id) : '~/.dsh/skills（技能库根目录）';
+    $('#skill-mode-tip').innerHTML = a.skillMode === 'pack'
+      ? '只挂技能库导出的技能集目录，这个智能体看不到库里其他技能。<b>需要技能库支持"按技能导出"。</b>'
+      : '直接挂技能库根目录，库里所有技能都可见，无法按智能体裁剪。';
+    $('#skill-block').style.display = a.useSkills ? '' : 'none';
+  }
+
+  function renderMcpPicks(){
+    var a = cur();
+    $('#mcp-picks').innerHTML = MCP_LIB.map(function(m){
+      var on = a.mcps.indexOf(m.id) >= 0;
+      return '<button class="pick" type="button" data-mcp="' + m.id + '" data-on="' + on + '">' +
+        '<span class="ck">' + (on ? '✓' : '') + '</span>' +
+        '<span class="info"><span class="nm">' + esc(m.name) + '<span class="ct">' + m.transport + '</span></span>' +
+        '<span class="ds">' + esc(m.desc) + '</span></span></button>';
+    }).join('');
+    $$('#mcp-mode-seg button').forEach(function(b){ b.setAttribute('data-on', String(b.getAttribute('data-mcpmode') === a.mcpMode)); });
+    $('#mcp-mode-tip').innerHTML = a.mcpMode === 'shared'
+      ? '走 <b>mcp-manager</b> 全局挂载：不重复建连接，但工具对所有智能体可见。'
+      : '在 preset 内单独放 <b>mcp-client</b> 行：只给这个智能体，代价是各自建连接（serverName 需唯一）。';
+  }
+
+  function renderCriteria(){
+    var a = cur();
+    if(!a.criteria.length) a.criteria.push('');
+    $('#criteria-list').innerHTML = a.criteria.map(function(c,i){
+      return '<div class="rep-row"><span class="n">' + (i+1) + '</span>' +
+        '<input class="text" data-crit="' + i + '" value="' + esc(c) + '" placeholder="能看到的东西，例如：报告含 A/B/C 三节且每条事实带来源">' +
+        '<button class="rm" type="button" data-rmcrit="' + i + '" title="删除">×</button></div>';
+    }).join('');
+  }
+
+  function renderPermSeg(){
+    var a = cur();
+    $$('#perm-seg button').forEach(function(b){ b.setAttribute('data-on', String(b.getAttribute('data-perm') === a.permission)); });
+  }
+
+  function renderGuide(r){
+    $('#guide-items').innerHTML = r.min.map(function(m){
+      return '<span class="g-item" data-ok="' + m.ok + '" data-gtab="' + m.tab + '" title="' + esc(m.sub || '已完成') + '">' +
+        '<span class="m">' + (m.ok ? '✓' : '·') + '</span>' + esc(m.key) + '</span>';
+    }).join('');
+  }
+
+  function fillForm(){
+    var a = cur();
+    $$('[data-field]').forEach(function(el){
+      var k = el.getAttribute('data-field');
+      el.value = a[k] != null ? a[k] : '';
+    });
+    $$('[data-switch]').forEach(function(el){ el.setAttribute('aria-checked', String(!!a[el.getAttribute('data-switch')])); });
+    $('#model-fields').style.display = a.fixedModel ? '' : 'none';
+    $('#git-fields').style.display = a.gitArchive ? '' : 'none';
+    $('#edit-title').textContent = a.name ? ('编辑智能体：' + a.name) : '新建智能体';
+    renderToolChips(); renderSkillPicks(); renderMcpPicks(); renderCriteria(); renderPermSeg();
+  }
+
+  /* 每次改动后：进度 + 红点 + 引导 + 已填字段高亮 */
+  function renderState(){
+    var a = cur(), r = check(a);
+    var okN = r.min.filter(function(m){ return m.ok; }).length;
+    $('#prog-bar').style.width = Math.round(okN/6*100) + '%';
+    $('#prog-bar').setAttribute('data-full', String(okN === 6));
+    $('#prog-num').textContent = okN + '/6';
+    renderGuide(r);
+
+    var errTabs = {};
+    r.errors.forEach(function(i){ errTabs[i.tab] = true; });
+    $$('#tabs button[data-tab]').forEach(function(b){
+      b.setAttribute('data-err', String(!!errTabs[b.getAttribute('data-tab')]));
+    });
+
+    // 字段级红框：只在保存失败后标记，避免边打字边标红
+    $$('[data-field]').forEach(function(el){ el.removeAttribute('data-invalid'); });
+    if(state.showInvalid){
+      if(!a.name) mark('name');
+      if(!/^[a-z][a-z0-9-]*$/.test(a.id)) mark('id');
+      if(!a.prefix || !a.prefix.trim()) mark('prefix');
+      if(a.gitArchive && !a.gitRepo) mark('gitRepo');
+      if(!a.deliverNotes || !a.deliverNotes.trim()) mark('deliverNotes');
+      $$('[data-crit]').forEach(function(el){ el.setAttribute('data-invalid','true'); });
+    }
+    function mark(k){ var el=$('[data-field="'+k+'"]'); if(el) el.setAttribute('data-invalid','true'); }
+    return r;
+  }
+
+  function refresh(){ fillForm(); state.showInvalid = false; renderState(); }
+
+  /* ================= 视图切换 ================= */
+  function showList(){
+    $('#view-edit').hidden = true;
+    $('#view-list').hidden = false;
+    renderCards();
+    window.scrollTo(0,0);
+  }
+  function showEdit(id, isNew){
+    if(id) state.currentId = id;
+    state.showInvalid = false;
+    $('#saved-hint').textContent = '';
+    $('#banner').setAttribute('data-on','false');
+    $('#view-list').hidden = true;
+    $('#view-edit').hidden = false;
+    switchTab('identity');
+    refresh();
+    window.scrollTo(0,0);
+    if(isNew) setTimeout(function(){ $('[data-field="name"]').focus(); }, 30);
+  }
+  function switchTab(tab){
+    state.tab = tab;
+    $$('#tabs button').forEach(function(b){ b.setAttribute('data-on', String(b.getAttribute('data-tab') === tab)); });
+    $$('.pane').forEach(function(p){ p.hidden = p.getAttribute('data-pane') !== tab; });
+    window.scrollTo(0,0);
+  }
+
+  /* ================= 保存 ================= */
+  function save(){
+    var a = cur(), r = check(a);
+    if(r.blocked){
+      state.showInvalid = true;
+      renderState();
+      var msgs = r.errors.slice(0,4).map(function(e){ return '<li>' + esc(e.text) + '</li>'; }).join('');
+      $('#banner-text').textContent = '还有 ' + r.errors.length + ' 项必填没完成，暂时不能保存：';
+      $('#banner-list').innerHTML = msgs;
+      $('#banner').setAttribute('data-on','true');
+      switchTab(r.errors[0].tab);
+      toast('先补齐必填项');
+      return;
+    }
+    state.showInvalid = false;
+    $('#banner').setAttribute('data-on','false');
+    a.updated = nowText();
+    var m = String(a.version||'v1').match(/v(\d+)/);
+    a.version = 'v' + ((m ? parseInt(m[1],10) : 1) + (state.savedOnce ? 1 : 0));
+    state.savedOnce = true;
+    renderState();
+    $('#saved-hint').textContent = '已保存 · ' + a.updated.slice(11);
+    var ready = r.min.every(function(x){ return x.ok; });
+    toast(ready ? '已保存，状态：可交付' : '已保存为草稿，补齐 6 项才算可交付');
+  }
+
+  /* ================= 事件 ================= */
+  $('#btn-new').addEventListener('click', function(){
+    newAgent(true);
+  });
+  $('#btn-blank').addEventListener('click', function(){ newAgent(true); });
+
+  function newAgent(focus){
+    state.seq++;
+    var nid = 'agent-' + state.seq;
+    while(byId(nid)){ state.seq++; nid = 'agent-' + state.seq; }
+    state.agents.unshift(baseAgent({
+      id:nid, name:'', desc:'', tags:'', cat:'安全', goal:'', criteria:[''],
+      deliverNotes:'', version:'v1', updated: nowText(), order:10
+    }));
+    state.savedOnce = false;
+    showEdit(nid, focus);
+    toast('已新建草稿，从「常见角色」或名称开始填');
+  }
+
+  $('#btn-back').addEventListener('click', showList);
+  $('#btn-save').addEventListener('click', save);
+  $('#banner-x').addEventListener('click', function(){ $('#banner').setAttribute('data-on','false'); });
+
+  $('#cards').addEventListener('click', function(e){
+    var b = e.target.closest('[data-open]');
+    if(b){ state.savedOnce = false; showEdit(b.getAttribute('data-open'), false); }
+  });
+
+  $('#q').addEventListener('input', function(e){ state.query = e.target.value; renderCards(); });
+  $('#f-status').addEventListener('change', function(e){ state.fStatus = e.target.value; renderCards(); });
+  $('#f-cat').addEventListener('change', function(e){ state.fCat = e.target.value; renderCards(); });
+
+  $('#tabs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-tab]');
+    if(b) switchTab(b.getAttribute('data-tab'));
+  });
+
+  // 引导项点击跳对应 tab
+  $('#guide-items').addEventListener('click', function(e){
+    var g = e.target.closest('[data-gtab]');
+    if(g) switchTab(g.getAttribute('data-gtab'));
+  });
+
+  /* 更多操作菜单 */
+  $('#btn-more').addEventListener('click', function(e){
+    e.stopPropagation();
+    var m = $('#menu');
+    m.setAttribute('data-on', m.getAttribute('data-on') === 'true' ? 'false' : 'true');
+  });
+  document.addEventListener('click', function(){ $('#menu').setAttribute('data-on','false'); });
+  $('#menu').addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]');
+    if(!b) return;
+    var act = b.getAttribute('data-act');
+    $('#menu').setAttribute('data-on','false');
+    if(act === 'copy'){
+      var cp = clone(cur());
+      state.seq++;
+      cp.id = 'agent-' + state.seq;
+      while(byId(cp.id)){ state.seq++; cp.id = 'agent-' + state.seq; }
+      cp.name = (cp.name || '未命名') + ' 副本';
+      cp.version = 'v1'; cp.updated = nowText();
+      state.agents.unshift(cp);
+      state.savedOnce = false;
+      showEdit(cp.id, false);
+      toast('已复制为新智能体');
+    }
+    if(act === 'yaml'){
+      copyText(buildYaml(cur()), function(){ toast('补丁已复制，粘贴到 cordis.patch.yml 末尾'); });
+    }
+    if(act === 'reset'){
+      toast('恢复默认只在有初始模板时可用，原型不执行');
+    }
+    if(act === 'del'){
+      if(state.agents.length <= 1){ toast('至少保留一个智能体'); return; }
+      var nid = state.currentId;
+      state.agents = state.agents.filter(function(a){ return a.id !== nid; });
+      toast('已删除');
+      showList();
+    }
+  });
+
+  /* 表单输入 */
+  $('#form').addEventListener('input', function(e){
+    var el = e.target, a = cur();
+    if(el.hasAttribute('data-field')){
+      var k = el.getAttribute('data-field');
+      a[k] = el.value;
+      if(k === 'id'){ a.id = a.id.trim().toLowerCase(); renderSkillPicks(); }
+      if(k === 'name'){ $('#edit-title').textContent = a.name ? ('编辑智能体：' + a.name) : '新建智能体'; }
+      el.removeAttribute('data-invalid');
+      $('#saved-hint').textContent = '';
+      renderState();
+      return;
+    }
+    if(el.hasAttribute('data-crit')){ a.criteria[+el.getAttribute('data-crit')] = el.value; renderState(); return; }
+  });
+
+  $('#form').addEventListener('click', function(e){
+    var sw = e.target.closest('[data-switch]');
+    if(sw){
+      var k = sw.getAttribute('data-switch'), a = cur();
+      a[k] = !a[k];
+      sw.setAttribute('aria-checked', String(a[k]));
+      if(k === 'fixedModel') $('#model-fields').style.display = a.fixedModel ? '' : 'none';
+      if(k === 'gitArchive') $('#git-fields').style.display = a.gitArchive ? '' : 'none';
+      if(k === 'useSkills') renderSkillPicks();
+      $('#saved-hint').textContent = '';
+      renderState();
+      return;
+    }
+    var chip = e.target.closest('[data-tool]');
+    if(chip){
+      var a2 = cur(), key = chip.getAttribute('data-tool'), i2 = a2.tools.indexOf(key);
+      if(i2 >= 0) a2.tools.splice(i2,1); else a2.tools.push(key);
+      chip.setAttribute('data-on', String(i2 < 0));
+      $('#saved-hint').textContent = '';
+      renderState(); return;
+    }
+    var sk = e.target.closest('[data-skill]');
+    if(sk){
+      var a3 = cur(), sid = sk.getAttribute('data-skill'), i3 = a3.skills.indexOf(sid);
+      if(i3 >= 0) a3.skills.splice(i3,1); else a3.skills.push(sid);
+      renderSkillPicks(); renderState(); return;
+    }
+    var mp = e.target.closest('[data-mcp]');
+    if(mp){
+      var a4 = cur(), mid = mp.getAttribute('data-mcp'), i4 = a4.mcps.indexOf(mid);
+      if(i4 >= 0) a4.mcps.splice(i4,1); else a4.mcps.push(mid);
+      renderMcpPicks(); renderState(); return;
+    }
+    var sm = e.target.closest('[data-skillmode]');
+    if(sm){ cur().skillMode = sm.getAttribute('data-skillmode'); renderSkillPicks(); renderState(); return; }
+    var mm = e.target.closest('[data-mcpmode]');
+    if(mm){ cur().mcpMode = mm.getAttribute('data-mcpmode'); renderMcpPicks(); renderState(); return; }
+    var perm = e.target.closest('[data-perm]');
+    if(perm){ cur().permission = perm.getAttribute('data-perm'); renderPermSeg(); renderState(); return; }
+    var rm = e.target.closest('[data-rmcrit]');
+    if(rm){
+      var a5 = cur();
+      a5.criteria.splice(+rm.getAttribute('data-rmcrit'),1);
+      if(!a5.criteria.length) a5.criteria.push('');
+      renderCriteria(); renderState(); return;
+    }
+    var role = e.target.closest('[data-role]');
+    if(role){
+      var tpl = ROLE_TPL[+role.getAttribute('data-role')], a6 = cur();
+      a6.name = tpl.name; a6.desc = tpl.desc; a6.cat = tpl.cat; a6.tags = tpl.tags;
+      a6.prefix = tpl.prefix; a6.goal = tpl.goal; a6.criteria = tpl.criteria.slice();
+      a6.deliverNotes = tpl.deliver;
+      fillForm(); renderState();
+      $('#edit-title').textContent = '编辑智能体：' + a6.name;
+      $('#saved-hint').textContent = '';
+      toast('已填入职责与交付示例，技能和工具仍需自选');
+      return;
+    }
+  });
+
+  $('#btn-tpl').addEventListener('click', function(){
+    var a = cur();
+    a.prefix = '你是<角色>，负责<边界>。语言中文。\n交付前必须满足：<可验证的完成判据>。\n交付物形态：<文件/文档/代码/报告>，落点<路径或工作区>；完成时用 present 交付。\n约束：<不做什么>。遇到审批被拒、工具超时、同一操作失败两次，停下来说明卡点并给出替代方案，不要自行绕过。';
+    $('[data-field="prefix"]').value = a.prefix;
+    $('[data-field="prefix"]').removeAttribute('data-invalid');
+    renderState(); toast('已插入模板，把尖括号里的占位换成真的');
+  });
+  $('#btn-add-criteria').addEventListener('click', function(){
+    cur().criteria.push(''); renderCriteria(); renderState();
+  });
+  $('#btn-skill-all').addEventListener('click', function(){
+    cur().skills = SKILL_LIB.map(function(s){ return s.id; }); renderSkillPicks(); renderState();
+  });
+  $('#btn-skill-none').addEventListener('click', function(){
+    cur().skills = []; renderSkillPicks(); renderState();
+  });
+
+  function copyText(text, done){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); }catch(err){}
+      document.body.removeChild(ta); done();
+    }
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $('#toast');
+    t.textContent = msg; t.setAttribute('data-on','true');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.setAttribute('data-on','false'); }, 2500);
+  }
+  function nowText(){
+    var d = new Date();
+    function p(n){ return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '/' + (d.getMonth()+1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  /* ================= 启动 ================= */
+  renderRoleTpl();
+  showList();
+})();
+</script>
+</body>
+</html>
