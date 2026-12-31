@@ -1,0 +1,3 @@
+- insert:
+    - id: sidebar-domains
+      name: '@local/dsh-sidebar-domains'

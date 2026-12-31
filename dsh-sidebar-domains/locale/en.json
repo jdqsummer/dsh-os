@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Sidebar domains",
+    "description": "Turns the sidebar into clickable domains with overview pages, in-app CRUD for two-level navigation, and entry-to-page binding for pages registered by other plugins.",
+    "detail": "docs/DETAIL.md"
+  }
+}
