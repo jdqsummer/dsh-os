@@ -149,19 +149,15 @@ function builtinRoots() {
   if (officePkg) push(path.join(officePkg, 'assets'), 'dsh-office');
 
   // A source checkout exposes the same packages under `packages/`; walk up from the running
-  // entry point so a development install still shows its bundled skills.
+  // entry point so a development install still shows its bundled skills. Connector packages are
+  // deliberately not listed here: they ship an MCP server registration, so they surface in the
+  // built-in MCP group below instead of masquerading as shipped skills.
   let cursor = path.dirname(process.argv[1] || process.execPath);
   for (let depth = 0; depth < 6; depth += 1) {
     const candidate = path.join(cursor, 'packages');
     if (fs.existsSync(candidate)) {
       push(path.join(candidate, 'preset', 'agent-preset', 'skills'), 'filesystem');
       push(path.join(candidate, 'skill', 'skill-office', 'assets'), 'dsh-office');
-      const connectorRoot = path.join(candidate, 'connector');
-      if (fs.existsSync(connectorRoot)) {
-        for (const name of fs.readdirSync(connectorRoot)) {
-          push(path.join(connectorRoot, name, 'skills'), `connector:${name}`);
-        }
-      }
       break;
     }
     const parent = path.dirname(cursor);

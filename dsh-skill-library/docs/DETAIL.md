@@ -8,14 +8,16 @@ DSH 的**能力资产**页：技能与 MCP 都从这里进——技能是「引�
 
 | 分档 | origin | 目录 | 可编辑 | 卡片表现 |
 | --- | --- | --- | --- | --- |
-| 原生技能 | `bundled` / `filesystem` / `dsh-office` / `connector:<名字>` | 随安装包发布：`$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`、`packages/connector/*/skills` | 否 | badge「原生技能」+ 底部锁与「只读」 |
+| 原生技能 | `bundled` / `filesystem` / `dsh-office` | 随安装包发布：`$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets` | 否 | badge「原生技能」+ 底部锁与「只读」 |
 | 自定义技能 | `user-dsh` | `$DSH_HOME/skills`（默认 `~/.dsh/skills`） | 是，可增删改 | badge「自定义技能」+ 底部草稿/已发布 |
+
+连接器包（`packages/connector/*`）不计入原生技能：它们随安装注册的是一个 MCP 服务，只出现在 MCP 页的「内置 MCP」组，不会被当成技能列出来。
 
 自定义技能只有 `$DSH_HOME/skills` 一个来源。`~/.agents/skills` 与 profile patch 里的 `skillRoots` 不再读取，`platformRoots()` 无参、固定返回这一个根，所以页面上不再有「目录模式」这种来源范围切换。
 
 扫描顺序是自定义根优先、内置根在后，**同 id 先扫到的胜出**，与 DSH registry 的 rank 一致。这条规则让自定义目录里的同名技能覆盖安装包里的版本，无需改安装包。
 
-卡片上的来源小字由 `originLabel()` 翻译成用户可读标签：`user-dsh` → 「自定义目录」，`filesystem` → 「内置」，`dsh-office` → 「Office 插件」，`connector:<名字>` → 「<名字> 插件」，不把内部根名直接抛给用户。
+卡片上的来源小字由 `originLabel()` 翻译成用户可读标签：`user-dsh` → 「自定义目录」，`filesystem` → 「内置」，`dsh-office` → 「Office 插件」，不把内部根名直接抛给用户。
 
 原生技能改了只会被升级覆盖，所以只读时唯一写操作是「复制到自定义目录」：复制成 `<id>-copy`（重名继续 `-copy-2`），带上 `references`/`scripts`/`assets` 三个资源目录，落到自定义目录、状态为草稿。
 

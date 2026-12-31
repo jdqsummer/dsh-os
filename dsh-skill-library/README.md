@@ -36,12 +36,14 @@ DSH 的「技能库」页：把技能和 MCP 当成可管理的能力资产—�
 
 | 分档 | 来源（origin） | 目录 | 可写 |
 | --- | --- | --- | --- |
-| 原生技能 `builtin` | `bundled` / `filesystem` / `dsh-office` / `connector:<名字>` | `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`、`packages/connector/*/skills` | 否 |
+| 原生技能 `builtin` | `bundled` / `filesystem` / `dsh-office` | `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets` | 否 |
 | 自定义技能 `platform` | `user-dsh` | `$DSH_HOME/skills`（默认 `~/.dsh/skills`） | 是，可增删改 |
 
 自定义技能只有 `$DSH_HOME/skills` 一个来源：`~/.agents/skills` 与 profile patch 里的 `skillRoots` 都不再读取，`platformRoots()` 无参、返回单元素数组。同 id 冲突时先扫到的胜出，顺序是「自定义根 → 内置根」，与 DSH 自己的 registry rank 一致。
 
-卡片上的来源小字由 `originLabel()` 翻译：`user-dsh` → 「自定义目录」，`filesystem` → 「内置」，`dsh-office` / `connector:<名字>` → 「Office 插件 / <名字> 插件」，不把内部根名直接抛给用户。
+连接器包（`packages/connector/*`）**不算内置技能**：它们随安装注册的是一个 MCP 服务，所以只出现在 MCP 页的「内置 MCP」组里，不会被当成技能展示。
+
+卡片上的来源小字由 `originLabel()` 翻译：`user-dsh` → 「自定义目录」，`filesystem` → 「内置」，`dsh-office` → 「Office 插件」，不把内部根名直接抛给用户。
 
 原生技能随安装包发布，卡片和抽屉都显示锁标记，底部按钮换成「复制到自定义目录」——复制出来的是 `<id>-copy`（重名继续 `-copy-2`），落在自定义目录里、状态是草稿，改完发布即可。
 
