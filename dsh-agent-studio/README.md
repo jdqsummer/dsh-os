@@ -68,4 +68,5 @@
 - 注册表没有 YAML 写回接口，本插件只在运行时注册，不改 `cordis.patch.yml`
 - 技能集是复制而非引用，技能库更新后需要重新保存一次智能体才会同步
 - 「产物与门禁」里的 Git 归档目前只落文档与 persona 说明，独立归档插件 `@local/dsh-deliverable-git` 尚未实现
-- `dsh web` 刚加载的那几秒里前端任何 `/api` 请求都会失败（DSH 自己的 `agentPresets/list` 也会报 `Failed to fetch`），所以列表用 0.7s→6s 的退避重试；编辑页的「用它开始」只在会话尚未连接时才会套用 preset，已连接时请用右下角预设选择器切换
+- `dsh web` 刚加载的那几秒里前端任何 `/api` 请求都会失败（DSH 自己的 `agentPresets/list` 也会报 `Failed to fetch`），所以列表用 0.7s→6s 的退避重试
+- 「用它开始」会真正带着这个智能体开会话，前提是**先退出插件面板再 `startSession`**：`ctx.layout.selectPanel(null)` 会中止所有待进行的导航，如果放在 `startSession` 之后调用，会把刚发起、仍在 await 的那次会话导航一起取消，表现为「点了没反应」且没有任何提示

@@ -24,6 +24,8 @@
 
 侧边栏中的 **对话** 入口会直接开始新对话；会话页顶部的 **历史会话** 和 **新建对话** 按钮分别打开历史会话列表和开始新对话。
 
+开新对话时**必须先 `ctx.layout.selectPanel(null)` 再 `ctx.uiWorkspace.startSession()`**。`selectPanel` 内部会中止所有待进行的导航；反过来调用会把刚发起、仍在 await 的会话导航一起取消，按钮看起来完全没反应，也没有任何提示。
+
 ## 配置格式
 
 `localStorage['dsh.sidebarDomains.config.v2']`：

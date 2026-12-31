@@ -4282,7 +4282,7 @@ div:has(> [data-slot='sidebar.session.action']) {
 }
 `;
 
-    const inject = ['slots', 'locale', 'layout', 'uiWorkspace'];
+    const inject = ['slots', 'locale', 'layout', 'uiWorkspace', 'remote', 'remote:agentPresets', 'remote:skills'];
 
     function apply(ctx) {
       const store = createConfigStore();
@@ -4327,11 +4327,17 @@ div:has(> [data-slot='sidebar.session.action']) {
         ctx.layout.toggleSidebar();
       };
 
+      // 先退出插件面板再开会话。selectPanel 会 abort 当前待进行的导航；若放在 startSession
+      // 之后，它会把刚刚发起、还在 await 的这次会话导航一起取消，表现为「点新建对话没反应」。
       const startConversation = (options) => {
+        try {
+          ctx.layout.selectPanel(null);
+        } catch (error) {
+          console.warn('[sidebar-domains] the main panel could not be cleared', error);
+        }
         try {
           if (options === undefined) ctx.uiWorkspace.startSession();
           else ctx.uiWorkspace.startSession(undefined, options);
-          ctx.layout.selectPanel(null);
         } catch (error) {
           console.warn('[sidebar-domains] a conversation could not be started', error);
         }

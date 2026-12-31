@@ -1616,12 +1616,18 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
       }, 'agent-studio: styles');
 
       const startConversation = (options) => {
+        // Clear the plugin panel first: `selectPanel` aborts every pending navigation, so calling it
+        // after `startSession` cancels the session request we just made and the click does nothing.
+        try {
+          ctx.layout.selectPanel(null);
+        } catch (error) {
+          console.warn('[agent-studio] the main panel could not be cleared', error);
+        }
         try {
           // The host applies `agentPreset` only while it connects a session; when a workspace is
           // already connected the draft keeps its preset, so the preset picker is the final say.
           if (options === undefined) ctx.uiWorkspace.startSession();
           else ctx.uiWorkspace.startSession(undefined, options);
-          ctx.layout.selectPanel(null);
         } catch (error) {
           console.warn('[agent-studio] a conversation could not be started', error);
           throw error;
