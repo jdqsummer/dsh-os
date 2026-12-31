@@ -23,7 +23,7 @@
 | 装配失败 | preset 已注册但 registry 报 `broken`，悬停看诊断 |
 | 草稿 | 还有必填项没填 |
 
-顶部有搜索（名称、分类、负责人、标签）、按状态筛选（全部 / 可交付 / 草稿）、按类别筛选。页脚显示文档目录、技能库数量与已登记的 MCP 数量。
+顶部有搜索（名称、分类、负责人、标签）、按状态筛选（全部 / 可交付 / 草稿）、按类别筛选。页脚显示文档目录、技能库数量（并拆出自定义/原生各多少）与已登记的 MCP 数量。
 
 ### 编辑页
 
@@ -31,7 +31,7 @@
 
 1. **身份**：名称、标识 id（小写字母开头，只能含小写字母/数字/连字符，保存后作为 preset id）、用途说明、类别、业务标签、角色与边界（写进 `persona.prefix`）、补充约束（写进 `persona.suffix`）、完全接管系统提示词、模型（默认继承会话选择；固定后写 `provider` / `model` / `reasoningEffort`）。
 2. **任务**：目标陈述（拼进 persona 前缀的「本次任务目标」）、完成判据（逐条列出，要求模型交付前自查，未满足不能宣布完成）。
-3. **技能与工具**：内置工具行（按平台过滤，Windows 上不出现 Bash）、技能引用（关闭 / 按技能集引用 / 整库挂载、是否额外扫描用户与项目根、从技能库勾选）、技能集目录（保存时生成）、MCP 挂载（共享全局 / 仅本智能体，仅本智能体时按名称生成 `dsh-mcp-client` 行）。
+3. **技能与工具**：内置工具行（按平台过滤，Windows 上不出现 Bash）、技能引用（关闭 / 按技能集引用 / 整库挂载、是否连同原生技能根一起挂、从技能库勾选，列表按「自定义技能 / 原生技能」两组）、技能集目录（保存时生成）、MCP 挂载（共享全局 / 仅本智能体，列表按「自定义 MCP / 内置 MCP」两组；仅本智能体时按名称生成 `dsh-mcp-client` 行）。
 4. **产物与门禁**：交付说明（拼进 persona 的「交付方式」）、改动留痕（启用 diff 呈现）、Git 归档（仓库本地路径、远端、分支、产物子目录、提交信息模板、推送策略、触发时机、凭据来源）、门禁（权限档、审批、计划模式、任务清单、目标驱动、循环卫生、上下文压缩与阈值、进度可见）。
 
 页顶有「最小可交付集 N/6」引导条，tab 行尾常驻同一个计数。**校验不随打字触发，统一收到保存动作**：保存时若有 error，直接跳到第一个出错项所在 tab 并高亮该字段；warn 与 info 不阻断，只作为提示列出。
@@ -63,11 +63,24 @@
 - `planning` 组：`plan-mode`，隔离 `planMode`；section 内容与标准预设一致，它才是真正让智能体不改文件的东西。
 - `compaction` 组：`compaction-basic`、`command-compact`、`tool-result-pruner`（阈值取门禁里的 `thresholdChars`）。
 
+## 技能与 MCP 的来源口径
+
+和 `@local/dsh-skill-library` 同一套扫描，页面不另造清单：
+
+- **自定义技能**：只扫 `$DSH_HOME/skills`（默认 `~/.dsh/skills`），origin `user-dsh`，可增删改。
+- **原生技能**：随安装提供，只读。根依次是 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills` 与 `packages/skill/skill-office/assets`；每个根做存在性检查，缺了就跳过。
+- **自定义 MCP**：`mcp-manager` 里 `configured: true` 的条目，可在「仅本智能体」模式下单独生成 `dsh-mcp-client` 行。
+- **内置 MCP**：`configured: false` 的插件注册项（如连接器包 `register()` 进来的服务）。它没有可复制的客户端配置，所以共享模式下全局可见、专属模式下不可选，宿主保存时按名单拒绝（`error.mcpBuiltinDedicated`），不会静默存成一份更短的清单。
+
+配置项 `skillRoots` 仍可作为额外根（origin 标 `custom-root`），但不硬编码任何目录。
+
 ## 为什么技能是"复制"而不是"引用"
 
-`dsh-skill-filesystem` 只接受目录（`customSkillDirs`），DSH 没有"按技能 id 引用"的清单格式。所以保存时把勾选的技能从技能库**复制**到 `~/.dsh/skill-packs/<id>/`，preset 再指向这个目录。
+`dsh-skill-filesystem` 只接受目录（`customSkillDirs`），DSH 没有"按技能 id 引用"的清单格式。所以保存时把勾选的自定义技能从技能库**复制**到 `~/.dsh/skill-packs/<id>/`，preset 再指向这个目录。
 
-代价要清楚：技能库里改了技能，已经保存的智能体不会自动跟上，需要回编辑器重新保存一次；删除智能体时技能集目录一并删除。好处是智能体的能力快照是稳定的，不会因为别人动技能库而漂移。
+原生技能永远不复制：它们属于安装目录，复制只会造出一份会过期的副本。勾了原生技能就必须打开 `includeDefaultRoots`，由 `skill-filesystem` 把原生根一起挂上；只勾不打开时校验给 `verdict.builtinNeedsRoots`，不让它悄悄失效。
+
+代价要清楚：技能库里改了自定义技能，已经保存的智能体不会自动跟上，需要回编辑器重新保存一次；删除智能体时技能集目录一并删除。好处是智能体的能力快照是稳定的，不会因为别人动技能库而漂移。
 
 ## 文档结构
 
@@ -95,7 +108,7 @@
 }
 ```
 
-目录可用环境变量覆盖：`DSH_HOME` 改文档与技能集的根，`DSH_AGENTS_HOME` 改默认技能根的 `~/.agents`。
+目录可用环境变量覆盖：`DSH_HOME` 改文档与技能集的根；`DSH_BUNDLED_SKILL_DIR` 指定原生技能的打包根（不配则按包解析结果走）。
 
 ## HTTP 接口
 
@@ -130,7 +143,8 @@
 ## 限制
 
 - **Git 归档只是配置**：本插件保存仓库路径、模板与推送策略，真正把产物提交上去的归档插件（`@local/dsh-deliverable-git`）还没实现，所以现在填了也不会自动提交。
-- 技能集是复制而非引用，见上文。
+- 技能集是复制而非引用，见上文；原生技能不复制，靠 `includeDefaultRoots` 生效。
+- 内置 MCP 不能按智能体挂载：它由插件注册，配置不在 `mcp-manager` 的 servers 表里，只共享。
 - 注册表没有 YAML 写回接口：删除只是注销声明并删文档，不会去改 profile 的配置文件。
 - 模型不探测可用列表，`provider` / `model` / `reasoningEffort` 手填，填错要到会话里才会暴露。
 - 权限档只记录在文档里，preset 不做覆盖，避免与 profile 的全局策略打架。

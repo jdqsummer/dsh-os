@@ -45,6 +45,7 @@ window.__ModuleLoader__.load({
       "error.duplicateFailed": "复制失败",
       "error.loadFailed": "读取失败",
       "error.minIncomplete": "先补齐必填项",
+      "error.mcpBuiltinDedicated": "这些内置 MCP 由插件注册，不支持挂到单个智能体：{list}。改成「共享全局」，或只勾自定义 MCP。",
       "error.noSessionSupport": "当前环境不支持直接开新会话",
       "error.nonJson": "服务端返回了非 JSON 内容",
       "error.notReadyForUse": "还有必填项没完成，先保存",
@@ -86,8 +87,8 @@ window.__ModuleLoader__.load({
       "field.guardHint": "重复调用提醒与超时策略由宿主提供；勾选表示这个智能体必须带它。",
       "field.id": "标识 id",
       "field.idHint": "小写字母开头，注册为 preset 后就是它的身份，创建后不要改。",
-      "field.includeDefaultRoots": "同时扫描用户/项目根与内置技能",
-      "field.includeDefaultRootsHint": "开着能用到 ~/.dsh/skills、项目内与内置技能，但技能集就不是唯一来源。",
+      "field.includeDefaultRoots": "包含原生技能目录",
+      "field.includeDefaultRootsHint": "开着才能用到随安装提供的原生技能；关掉则只挂本智能体的技能集。",
       "field.mcpMode": "挂载方式",
       "field.model": "模型",
       "field.modelFixed": "为这个智能体固定模型",
@@ -123,6 +124,7 @@ window.__ModuleLoader__.load({
       "foot.mcpsEmpty": " · 未登记 MCP",
       "foot.skills": " · 技能库 {n} 个",
       "foot.skillsEmpty": " · 技能库为空",
+      "foot.skillsSplit": " · 自定义 {custom} / 原生 {builtin}",
       "foot.storeDir": "文档目录：{dir}",
       "git.wall": "这张表先落在智能体文档里，还不会自动生成插件行：DSH 没有内置 git 工具包，归档需要一个额外的归档插件（archive_deliverable 工具 + 轮次结束钩子）。在它落地前，归档只能降级为 pwsh 命令 + 人设指令，没有幂等与门禁保护。",
       "identity.lead": "名称与一句话职责，其他按需补充。",
@@ -151,6 +153,14 @@ window.__ModuleLoader__.load({
       "list.view": "查看智能体 →",
       "mcp.configured": " · 已配置",
       "mcp.empty": "mcp-manager 里还没有登记服务器。",
+      "mcp.groupBuiltin": "内置 MCP",
+      "mcp.groupCustom": "自定义 MCP",
+      "mcp.builtinNote": "内置 MCP 由连接器插件注册，只读：共享模式下对所有智能体可见，专属模式不能单独挂载。",
+      "mcp.badgeBuiltin": "内置",
+      "mcp.builtinLocked": "内置 MCP 归属插件，不能单独挂到本智能体",
+      "mcp.customEmpty": "自定义 MCP 还没有登记。",
+      "mcp.customEmptyHint": "到技能库的 MCP 页新建一个，这里会同步出现。",
+      "mcp.sharedNoPick": "共享全局时沿用 mcp-manager 的挂载，下面的选择只在「仅本智能体」时生效。",
       "mcp.status": "状态 {status}{configured}",
       "min.capability": "能力",
       "min.guide": "补齐这 6 项才算能交付：",
@@ -171,9 +181,14 @@ window.__ModuleLoader__.load({
       "opt.skillAll": "整库挂载",
       "opt.skillAllHint": "直接挂技能库根目录，库里所有技能都可见，无法按智能体裁剪。",
       "opt.skillPack": "按技能集引用",
-      "opt.skillPackHint": "只挂技能库导出到本智能体的技能集目录，看不到库里其他技能；保存时会把选中的技能复制过去。",
+      "opt.skillPackHint": "只挂技能库导出到本智能体的技能集目录，看不到库里其他技能；保存时把选中的自定义技能复制过去，原生技能只引用不复制。",
       "opt.triggerDeliver": "调用交付卡片时",
       "opt.triggerRound": "每个顶层轮次结束",
+      "origin.builtin": "安装内置",
+      "origin.customRoot": "额外目录",
+      "origin.office": "Office 插件",
+      "origin.plugin": "{name} 插件",
+      "origin.userDsh": "自定义目录",
       "page.title": "智能体",
       "section.archive": "归档",
       "section.archiveHint": "不开归档，产物只留在本地工作区。",
@@ -195,9 +210,17 @@ window.__ModuleLoader__.load({
       "section.toolsHint": "勾选即插入对应插件行。pwsh/bash 按当前平台互斥。",
       "skills.clear": "清空",
       "skills.empty": "技能库还没有技能。",
-      "skills.emptyHint": "技能库为空：把技能放进 ~/.dsh/skills 或 ~/.agents/skills（<name>/SKILL.md）后刷新。",
+      "skills.emptyHint": "技能库为空：在 {dir} 下建 <name>/SKILL.md，或在技能库里新建一个。",
       "skills.noDesc": "（无描述）",
       "skills.selectAll": "全选",
+      "skills.customNote": "自定义技能写在自定义目录里，可改可删；保存时按勾选复制进本智能体的技能集。",
+      "skills.groupCustom": "自定义技能",
+      "skills.groupBuiltin": "原生技能",
+      "skills.builtinNote": "原生技能随安装提供、只读；保存时不复制，勾了还需要打开「包含原生技能目录」才生效。",
+      "skills.builtinEmpty": "这版安装没有检测到原生技能目录。",
+      "skills.customEmpty": "自定义目录里还没有技能。",
+      "skills.badgeBuiltin": "原生",
+      "skills.badgeReadonly": "只读",
       "stat.skills": " 技能",
       "stat.tools": " 工具",
       "tab.caps": "技能与工具",
@@ -213,6 +236,7 @@ window.__ModuleLoader__.load({
       "toast.savedUnregistered": "已保存，但未注册为 preset：{reason}",
       "toast.sessionStarted": "已用「{name}」开新会话",
       "tools.platformNA": "当前平台不适用",
+      "verdict.builtinNeedsRoots": "勾了 {n} 个原生技能，但没开「包含原生技能目录」，它们不会生效",
       "verdict.completeWarn": "完全接管系统提示词会抑制补充约束与其他指导",
       "verdict.criteriaMissing": "完成判据为空，模型会自己宣布完成",
       "verdict.dangerNever": "全权限 + 不审批，只适合一次性任务",
@@ -292,6 +316,7 @@ window.__ModuleLoader__.load({
       "error.duplicateFailed": "Duplicate failed",
       "error.loadFailed": "Read failed",
       "error.minIncomplete": "Fill the required items first",
+      "error.mcpBuiltinDedicated": "These built-in MCPs are registered by plugins and cannot be mounted per agent: {list}. Switch to “shared”, or pick custom MCPs only.",
       "error.noSessionSupport": "This environment cannot start a new session directly",
       "error.nonJson": "The server returned something that is not JSON",
       "error.notReadyForUse": "Required items are still missing, save first",
@@ -333,8 +358,8 @@ window.__ModuleLoader__.load({
       "field.guardHint": "Repeat-call reminders and timeout policy come from the host; checking means this agent must carry them.",
       "field.id": "id",
       "field.idHint": "Starts with a lowercase letter; it becomes the preset id, so do not change it later.",
-      "field.includeDefaultRoots": "Also scan user/project roots and built-in skills",
-      "field.includeDefaultRootsHint": "On gives access to ~/.dsh/skills, project and built-in skills, but the pack is then not the only source.",
+      "field.includeDefaultRoots": "Include built-in skill roots",
+      "field.includeDefaultRootsHint": "On makes the skills that ship with the install available; off mounts only this agent's skill pack.",
       "field.mcpMode": "Mount mode",
       "field.model": "Model",
       "field.modelFixed": "Fix the model for this agent",
@@ -370,6 +395,7 @@ window.__ModuleLoader__.load({
       "foot.mcpsEmpty": " · no MCP registered",
       "foot.skills": " · {n} skills in the library",
       "foot.skillsEmpty": " · skill library empty",
+      "foot.skillsSplit": " · {custom} custom / {builtin} built-in",
       "foot.storeDir": "Document directory: {dir}",
       "git.wall": "This table only lands in the agent document and does not generate plugin rows yet: DSH ships no git tool package, so archiving needs a separate archiving plugin (an archive_deliverable tool plus a round-end hook). Until that exists, archiving degrades to pwsh commands plus persona instructions, without idempotency or gate protection.",
       "identity.lead": "Name plus one-line responsibility; the rest is optional.",
@@ -397,6 +423,14 @@ window.__ModuleLoader__.load({
       "list.useTitle": "Start a new task with this agent",
       "list.view": "View agent →",
       "mcp.configured": " · configured",
+      "mcp.groupBuiltin": "Built-in MCP",
+      "mcp.groupCustom": "Custom MCP",
+      "mcp.builtinNote": "Built-in MCP is registered by connector plugins and is read-only: shared mode makes it visible to every agent, dedicated mode cannot mount it per agent.",
+      "mcp.badgeBuiltin": "built-in",
+      "mcp.builtinLocked": "Built-in MCP belongs to its plugin and cannot be mounted on this agent alone",
+      "mcp.customEmpty": "No custom MCP registered yet.",
+      "mcp.customEmptyHint": "Create one on the skill library's MCP page and it shows up here.",
+      "mcp.sharedNoPick": "Shared mode keeps the mcp-manager mount; the picks below only apply in “this agent only”.",
       "mcp.empty": "mcp-manager has no server registered yet.",
       "mcp.status": "Status {status}{configured}",
       "min.capability": "Capabilities",
@@ -418,9 +452,14 @@ window.__ModuleLoader__.load({
       "opt.skillAll": "Mount the whole library",
       "opt.skillAllHint": "Mounts the skill library root, so every skill is visible and cannot be trimmed per agent.",
       "opt.skillPack": "Reference as a skill pack",
-      "opt.skillPackHint": "Mounts only the skill pack exported for this agent, so other library skills stay invisible; saving copies the selected skills in.",
+      "opt.skillPackHint": "Mounts only the skill pack exported for this agent, so other library skills stay invisible; saving copies the selected custom skills in and only references built-in ones.",
       "opt.triggerDeliver": "On delivery card",
       "opt.triggerRound": "End of each top-level round",
+      "origin.builtin": "shipped with install",
+      "origin.customRoot": "extra root",
+      "origin.office": "Office plugin",
+      "origin.plugin": "{name} plugin",
+      "origin.userDsh": "custom directory",
       "page.title": "Agents",
       "section.archive": "Archiving",
       "section.archiveHint": "Off leaves deliverables in the local workspace only.",
@@ -442,9 +481,17 @@ window.__ModuleLoader__.load({
       "section.toolsHint": "Checking a row inserts its plugin line. pwsh and bash are mutually exclusive by platform.",
       "skills.clear": "Clear",
       "skills.empty": "The skill library has no skills yet.",
-      "skills.emptyHint": "The skill library is empty: put skills under ~/.dsh/skills or ~/.agents/skills (<name>/SKILL.md) and refresh.",
+      "skills.emptyHint": "The skill library is empty: create <name>/SKILL.md under {dir}, or add one in the skill library.",
       "skills.noDesc": "(no description)",
       "skills.selectAll": "Select all",
+      "skills.customNote": "Custom skills live in the custom directory and stay editable; saving copies the picked ones into this agent's skill pack.",
+      "skills.groupCustom": "Custom skills",
+      "skills.groupBuiltin": "Built-in skills",
+      "skills.builtinNote": "Built-in skills ship with the install and stay read-only; they are never copied, and picking one needs “Include built-in skill roots”.",
+      "skills.builtinEmpty": "No built-in skill root was found in this installation.",
+      "skills.customEmpty": "The custom directory has no skills yet.",
+      "skills.badgeBuiltin": "built-in",
+      "skills.badgeReadonly": "read-only",
       "stat.skills": " skills",
       "stat.tools": " tools",
       "tab.caps": "Skills and tools",
@@ -460,6 +507,7 @@ window.__ModuleLoader__.load({
       "toast.savedUnregistered": "Saved but not registered as a preset: {reason}",
       "toast.sessionStarted": "Started a new session with \"{name}\"",
       "tools.platformNA": "Not available on this platform",
+      "verdict.builtinNeedsRoots": "{n} built-in skill(s) picked, but “Include built-in skill roots” is off, so they will not load",
       "verdict.completeWarn": "Taking over the whole system prompt suppresses extra constraints and other guidance",
       "verdict.criteriaMissing": "Done criteria are empty, so the model will declare completion itself",
       "verdict.dangerNever": "Full access with no approval suits one-off tasks only",
@@ -584,7 +632,7 @@ window.__ModuleLoader__.load({
 
     /* ───────────── client-side verdict (mirrors the host contract) ───────────── */
 
-    function verdictOf(agent, otherIds) {
+    function verdictOf(agent, otherIds, builtinIds) {
       const issues = [];
       const add = (level, key, field, params) => issues.push({ level, key, params, tab: TAB_OF_ISSUE[field] || 'out' });
       const criteria = (agent.identity.criteria || []).map(item => String(item || '').trim()).filter(Boolean);
@@ -599,6 +647,11 @@ window.__ModuleLoader__.load({
       if (!String(agent.delivery.notes || '').trim()) add('warn', 'verdict.deliveryMissing', 'delivery');
       if (!(agent.tools || []).includes('present') && String(agent.delivery.notes || '').trim()) add('warn', 'verdict.presentOff', 'delivery');
       if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', 'verdict.skillPackEmpty', 'skills');
+      // Built-in skills are never copied into a pack, so without the default roots they never load.
+      if (agent.skills.enabled && agent.skills.mode === 'pack' && !agent.skills.includeDefaultRoots && Array.isArray(builtinIds)) {
+        const picked = (agent.skills.ids || []).filter(id => builtinIds.includes(id));
+        if (picked.length > 0) add('warn', 'verdict.builtinNeedsRoots', 'skills', { n: picked.length });
+      }
       if (!agent.skills.enabled && agent.skills.ids.length > 0) add('warn', 'verdict.skillOffButRefs', 'skills', { n: agent.skills.ids.length });
       if (agent.mcp.mode === 'dedicated' && agent.mcp.ids.length === 0) add('info', 'verdict.mcpEmpty', 'mcp');
       if (agent.git.enabled && !String(agent.git.repo || '').trim()) add('error', 'verdict.gitRepoEmpty', 'git');
@@ -889,6 +942,12 @@ window.__ModuleLoader__.load({
                 { className: 'ags-foot' },
               t('foot.storeDir', { dir: data.meta.storeDir }),
               data.meta.skills.length > 0 ? t('foot.skills', { n: data.meta.skills.length }) : t('foot.skillsEmpty'),
+              data.meta.skills.length > 0
+                ? t('foot.skillsSplit', {
+                  custom: data.meta.skills.filter(item => item.source !== 'builtin').length,
+                  builtin: data.meta.skills.filter(item => item.source === 'builtin').length,
+                })
+                : '',
               data.meta.mcps.length > 0 ? t('foot.mcps', { n: data.meta.mcps.length }) : t('foot.mcpsEmpty'),
               )
               : null,
@@ -945,7 +1004,10 @@ window.__ModuleLoader__.load({
       draft, setDraft, meta, others, savedAt, busy, banner, onCloseBanner, tab, setTab, onBack, onSave,
       onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote,
     }) {
-      const verdict = verdictOf(draft, others);
+      const builtinSkillIds = ((meta && meta.skills) || [])
+        .filter(item => item.source === 'builtin')
+        .map(item => item.id);
+      const verdict = verdictOf(draft, others, builtinSkillIds);
       const done = verdict.min.filter(item => item.ok).length;
       const errorTabs = {};
       for (const issue of banner && banner.issues ? banner.issues : []) {
@@ -967,6 +1029,70 @@ window.__ModuleLoader__.load({
       const skills = (meta && meta.skills) || [];
       const mcps = (meta && meta.mcps) || [];
       const tools = (meta && meta.tools) || [];
+      // Same split as the skill library: the custom directory is editable, everything else ships
+      // with the install and is only referenced.
+      const customSkills = skills.filter(item => item.source !== 'builtin');
+      const builtinSkills = skills.filter(item => item.source === 'builtin');
+      const customMcps = mcps.filter(item => item.kind !== 'builtin');
+      const builtinMcps = mcps.filter(item => item.kind === 'builtin');
+      const customSkillDir = (meta && meta.skillDirs && meta.skillDirs.custom) || '~/.dsh/skills';
+      // Shared mode rides the global mcp-manager mount, so per-agent picks have no effect there.
+      const mcpPickable = draft.mcp.mode === 'dedicated';
+      const originLabel = (origin) => {
+        if (!origin) return '';
+        if (origin === 'user-dsh') return t('origin.userDsh');
+        if (origin === 'custom-root') return t('origin.customRoot');
+        if (origin === 'dsh-office') return t('origin.office');
+        if (origin.startsWith('connector:')) return t('origin.plugin', { name: origin.slice('connector:'.length) });
+        return t('origin.builtin');
+      };
+
+      const pickCard = (item) => h(
+        'button',
+        {
+          key: item.key,
+          type: 'button',
+          className: 'ags-pick',
+          'data-on': item.on ? 'true' : 'false',
+          'data-off': item.disabled ? 'true' : 'false',
+          disabled: item.disabled ? true : undefined,
+          title: item.locked || undefined,
+          onClick: item.disabled ? undefined : item.onClick,
+        },
+        h('span', { className: 'ags-pick-check', 'aria-hidden': true }, item.on ? '✓' : ''),
+        h(
+          'span',
+          { className: 'ags-pick-body' },
+          h(
+            'span',
+            { className: 'ags-pick-name' },
+            item.name,
+            item.code ? h('span', { className: 'ags-pick-code' }, item.code) : null,
+            item.tag ? h('span', { className: 'ags-pick-tag' }, item.tag) : null,
+          ),
+          h('span', { className: 'ags-pick-desc' }, item.desc),
+          item.origin ? h('span', { className: 'ags-pick-origin' }, item.origin) : null,
+        ),
+      );
+
+      const pickGroup = (key, title, note, items, emptyText, render) => h(
+        'section',
+        { key, className: 'ags-pick-group' },
+        h(
+          'div',
+          { className: 'ags-group-head' },
+          h('span', { className: 'ags-group-title' }, title),
+          h('span', { className: 'ags-group-count' }, String(items.length)),
+        ),
+        note ? h('div', { className: 'ags-group-note' }, note) : null,
+        h(
+          'div',
+          { className: 'ags-picklist' },
+          ...(items.length === 0
+            ? [h('div', { key: 'none', className: 'ags-pick-empty' }, emptyText)]
+            : items.map(render)),
+        ),
+      );
 
       const skillToggle = (id) => {
         const ids = draft.skills.ids.includes(id)
@@ -1381,7 +1507,7 @@ window.__ModuleLoader__.load({
                           label: t('section.skillPick'),
                           optional: true,
                           hint: skills.length === 0
-                            ? t('skills.emptyHint')
+                            ? t('skills.emptyHint', { dir: customSkillDir })
                             : undefined,
                           action: h(
                             'span',
@@ -1400,26 +1526,40 @@ window.__ModuleLoader__.load({
                         },
                         h(
                           'div',
-                          { className: 'ags-picklist' },
-                          ...(skills.length === 0
-                            ? [h('div', { key: 'none', className: 'ags-pick-empty' }, t('skills.empty'))]
-                            : skills.map(skill => h(
-                              'button',
-                              {
-                                key: skill.id,
-                                type: 'button',
-                                className: 'ags-pick',
-                                'data-on': draft.skills.ids.includes(skill.id) ? 'true' : 'false',
-                                onClick: () => skillToggle(skill.id),
-                              },
-                              h('span', { className: 'ags-pick-check', 'aria-hidden': true }, draft.skills.ids.includes(skill.id) ? '✓' : ''),
-                              h(
-                                'span',
-                                { className: 'ags-pick-body' },
-                                h('span', { className: 'ags-pick-name' }, skill.name, h('span', { className: 'ags-pick-code' }, skill.id)),
-                                h('span', { className: 'ags-pick-desc' }, skill.description || t('skills.noDesc')),
-                              ),
-                            ))),
+                          { className: 'ags-pick-groups' },
+                          pickGroup(
+                            'custom',
+                            t('skills.groupCustom'),
+                            t('skills.customNote'),
+                            customSkills,
+                            t('skills.customEmpty'),
+                            skill => pickCard({
+                              key: skill.id,
+                              on: draft.skills.ids.includes(skill.id),
+                              name: skill.name,
+                              code: skill.id,
+                              desc: skill.description || t('skills.noDesc'),
+                              origin: originLabel(skill.origin),
+                              onClick: () => skillToggle(skill.id),
+                            }),
+                          ),
+                          pickGroup(
+                            'builtin',
+                            t('skills.groupBuiltin'),
+                            t('skills.builtinNote'),
+                            builtinSkills,
+                            t('skills.builtinEmpty'),
+                            skill => pickCard({
+                              key: skill.id,
+                              on: draft.skills.ids.includes(skill.id),
+                              name: skill.name,
+                              code: skill.id,
+                              tag: t('skills.badgeBuiltin'),
+                              desc: skill.description || t('skills.noDesc'),
+                              origin: originLabel(skill.origin),
+                              onClick: () => skillToggle(skill.id),
+                            }),
+                          ),
                         ),
                       ),
                       draft.skills.mode === 'pack'
@@ -1449,33 +1589,6 @@ window.__ModuleLoader__.load({
                   h('h3', null, t('section.mcp')),
                   h('div', { className: 'ags-panel-hint' }, t('section.mcpHint')),
                   h(
-                    'div',
-                    { className: 'ags-picklist' },
-                    ...(mcps.length === 0
-                      ? [h('div', { key: 'none', className: 'ags-pick-empty' }, t('mcp.empty'))]
-                      : mcps.map(server => h(
-                        'button',
-                        {
-                          key: server.name,
-                          type: 'button',
-                          className: 'ags-pick',
-                          'data-on': draft.mcp.ids.includes(server.name) ? 'true' : 'false',
-                          onClick: () => patchSection('mcp', {
-                            ids: draft.mcp.ids.includes(server.name)
-                              ? draft.mcp.ids.filter(item => item !== server.name)
-                              : [...draft.mcp.ids, server.name],
-                          }),
-                        },
-                        h('span', { className: 'ags-pick-check', 'aria-hidden': true }, draft.mcp.ids.includes(server.name) ? '✓' : ''),
-                        h(
-                          'span',
-                          { className: 'ags-pick-body' },
-                          h('span', { className: 'ags-pick-name' }, server.name, server.transport ? h('span', { className: 'ags-pick-code' }, server.transport) : null),
-                      h('span', { className: 'ags-pick-desc' }, t('mcp.status', { status: server.status, configured: server.configured ? t('mcp.configured') : '' })),
-                        ),
-                      ))),
-                  ),
-                  h(
                     Field,
                     { label: t('field.mcpMode'), hint: draft.mcp.mode === 'shared'
                       ? t('opt.mcpSharedHint')
@@ -1488,6 +1601,52 @@ window.__ModuleLoader__.load({
                       value: draft.mcp.mode,
                       onChange: value => patchSection('mcp', { mode: value }),
                     }),
+                  ),
+                  mcpPickable ? null : h('div', { className: 'ags-inline-note' }, t('mcp.sharedNoPick')),
+                  h(
+                    'div',
+                    { className: 'ags-pick-groups' },
+                    pickGroup(
+                      'custom',
+                      t('mcp.groupCustom'),
+                      null,
+                      customMcps,
+                      customMcps.length === 0
+                        ? `${t('mcp.customEmpty')} ${t('mcp.customEmptyHint')}`
+                        : null,
+                      server => pickCard({
+                        key: server.name,
+                        on: draft.mcp.ids.includes(server.name),
+                        disabled: !mcpPickable,
+                        name: server.name,
+                        code: server.transport,
+                        desc: t('mcp.status', { status: server.status, configured: server.configured ? t('mcp.configured') : '' }),
+                        onClick: () => patchSection('mcp', {
+                          ids: draft.mcp.ids.includes(server.name)
+                            ? draft.mcp.ids.filter(item => item !== server.name)
+                            : [...draft.mcp.ids, server.name],
+                        }),
+                      }),
+                    ),
+                    pickGroup(
+                      'builtin',
+                      t('mcp.groupBuiltin'),
+                      t('mcp.builtinNote'),
+                      builtinMcps,
+                      t('mcp.empty'),
+                      server => pickCard({
+                        key: server.name,
+                        on: draft.mcp.ids.includes(server.name),
+                        // A plugin registration has no client config to copy, so it can be shared
+                        // through mcp-manager but never mounted on one agent.
+                        disabled: true,
+                        locked: t('mcp.builtinLocked'),
+                        name: server.name,
+                        code: server.transport,
+                        tag: t('mcp.badgeBuiltin'),
+                        desc: t('mcp.status', { status: server.status, configured: '' }),
+                      }),
+                    ),
                   ),
                 ),
                 h(
@@ -2092,7 +2251,7 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
 .ags-seg { display: inline-flex; border: 1px solid var(--dsw-alias-border-l3); border-radius: 9px; overflow: hidden; background: var(--dsw-alias-button-ghost-active-fill); }
 .ags-seg button { height: 30px; padding: 0 11px; border: 0; border-right: 1px solid var(--dsw-alias-border-l2); background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; font-family: inherit; cursor: pointer; }
 .ags-seg button:last-child { border-right: 0; }
-.ags-seg button[data-on="true"] { background: var(--dsw-alias-appearance-selected-fill); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.ags-seg button[data-on="true"] { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); font-weight: 600; }
 
 .ags-role-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .ags-role { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-primary); font-size: 12.5px; font-family: inherit; cursor: pointer; }
@@ -2117,6 +2276,17 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
 .ags-pick-code { font-size: 10px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent); color: var(--dsw-alias-brand-primary); font-family: ui-monospace, Menlo, Consolas, monospace; }
 .ags-pick-desc { font-size: 11px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ags-pick-empty { grid-column: 1 / -1; padding: 12px; border-radius: 9px; border: 1px dashed var(--dsw-alias-border-l3); font-size: 11.5px; color: var(--dsw-alias-label-secondary); text-align: center; }
+.ags-pick-groups { display: flex; flex-direction: column; gap: 14px; }
+.ags-pick-group { display: flex; flex-direction: column; gap: 7px; }
+.ags-group-head { display: flex; align-items: center; gap: 7px; }
+.ags-group-title { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.ags-group-count { min-width: 18px; padding: 0 6px; height: 17px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 10.5px; }
+.ags-group-note { font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
+.ags-pick-tag { font-size: 10px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-weight: 400; }
+.ags-pick-origin { font-size: 10px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); opacity: .85; }
+.ags-pick[data-off="true"] { cursor: not-allowed; opacity: .55; }
+.ags-pick[data-off="true"]:hover { border-color: var(--dsw-alias-border-l3); }
+.ags-inline-note { margin: 8px 0 10px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-1); font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 
 .ags-path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; padding: 8px 10px; border-radius: 9px; border: 1px dashed var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-secondary); word-break: break-all; }
 

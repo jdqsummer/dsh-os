@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "AI Agent Studio",
-    "description": "Create and manage business agents from a card list and a four-tab editor: identity, task criteria, skills and tools, deliverables and gates. Saving an agent registers it as an Agent preset you can pick for a new session.",
+    "description": "Create and manage business agents from a card list and a four-tab editor: identity, task criteria, skills and tools, deliverables and gates. Skills and MCPs are referenced from the skill library, with custom vs built-in skills and custom vs built-in MCPs shown separately. Saving an agent registers it as an Agent preset you can pick for a new session.",
     "detail": "docs/DETAIL.md"
   }
 }

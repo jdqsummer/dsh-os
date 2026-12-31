@@ -67,10 +67,6 @@ function dshHome() {
   return process.env.DSH_HOME || path.join(os.homedir(), '.dsh');
 }
 
-function agentsHome() {
-  return process.env.DSH_AGENTS_HOME || path.join(os.homedir(), '.agents');
-}
-
 function storeRoot() {
   return path.join(dshHome(), 'agent-studio');
 }
@@ -290,9 +286,9 @@ const TAB_OF = {
   gates: 'out',
 };
 
-function check(agent, otherIds) {
+function check(agent, otherIds, builtinSkillIds) {
   const issues = [];
-  const add = (level, text, key) => issues.push({ level, text, tab: TAB_OF[key] || 'out' });
+  const add = (level, text, key, params) => issues.push({ level, text, key, params, tab: TAB_OF[key] || 'out' });
 
   if (!agent.name.trim()) add('error', 'verdict.nameMissing', 'name');
   if (!/^[a-z][a-z0-9-]*$/.test(agent.id)) add('error', 'verdict.idFormat', 'id');
@@ -306,6 +302,12 @@ function check(agent, otherIds) {
   if (!agent.delivery.notes.trim()) add('warn', 'verdict.deliveryMissing', 'delivery');
   if (!agent.tools.includes('present') && agent.delivery.notes.trim()) add('warn', 'verdict.presentOff', 'delivery');
   if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', 'verdict.skillPackEmpty', 'skills');
+  // Shipped skills are never copied into the pack, so picking one only works when the default roots
+  // stay visible. Say it out loud instead of dropping the skill from the agent silently.
+  if (agent.skills.enabled && agent.skills.mode === 'pack' && !agent.skills.includeDefaultRoots && Array.isArray(builtinSkillIds)) {
+    const picked = agent.skills.ids.filter(id => builtinSkillIds.includes(id));
+    if (picked.length > 0) add('warn', 'verdict.builtinNeedsRoots', 'skills', { n: picked.length });
+  }
   if (!agent.skills.enabled && agent.skills.ids.length > 0) add('warn', 'verdict.skillOffButRefs', 'skills', { n: agent.skills.ids.length });
   if (agent.mcp.mode === 'dedicated' && agent.mcp.ids.length === 0) add('info', 'verdict.mcpEmpty', 'mcp');
   if (agent.git.enabled && !agent.git.repo.trim()) add('error', 'verdict.gitRepoEmpty', 'git');
@@ -482,43 +484,112 @@ function parseFrontmatter(text) {
   return meta;
 }
 
+/** Roots that ship with the installation, mirrored from the skill library so both pages agree on
+ * what counts as built-in. Every entry is an existence check: a missing root is skipped. */
+function builtinSkillRoots() {
+  const roots = [];
+  const push = (dir, origin) => {
+    if (!dir || typeof dir !== 'string') return;
+    let resolved;
+    try {
+      resolved = path.resolve(dir);
+    } catch {
+      return;
+    }
+    if (!fs.existsSync(resolved)) return;
+    if (roots.some(root => root.dir === resolved)) return;
+    roots.push({ dir: resolved, origin, kind: 'builtin' });
+  };
+
+  push(process.env.DSH_BUNDLED_SKILL_DIR, 'bundled');
+
+  const resolvePkg = (id) => {
+    try {
+      return path.dirname(require.resolve(`${id}/package.json`));
+    } catch {
+      return undefined;
+    }
+  };
+  const presetPkg = resolvePkg('@deepseek-ai/dsh-agent-preset');
+  if (presetPkg) push(path.join(presetPkg, 'skills'), 'filesystem');
+  const officePkg = resolvePkg('@deepseek-ai/dsh-skill-office');
+  if (officePkg) push(path.join(officePkg, 'assets'), 'dsh-office');
+
+  // A source checkout exposes the same packages under `packages/`; walk up from the running entry
+  // point so a development install still sees its bundled skills.
+  let cursor = path.dirname(process.argv[1] || process.execPath);
+  for (let depth = 0; depth < 6; depth += 1) {
+    const candidate = path.join(cursor, 'packages');
+    if (fs.existsSync(candidate)) {
+      push(path.join(candidate, 'preset', 'agent-preset', 'skills'), 'filesystem');
+      push(path.join(candidate, 'skill', 'skill-office', 'assets'), 'dsh-office');
+      break;
+    }
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break;
+    cursor = parent;
+  }
+  return roots;
+}
+
+/** The custom directory first (it wins on a duplicate id), then the shipped roots. Custom skills
+ * live in exactly one place — `$DSH_HOME/skills`, the same root the library page writes. */
 function skillRoots(extra) {
   const roots = [
-    path.join(dshHome(), 'skills'),
-    path.join(agentsHome(), 'skills'),
+    { dir: path.resolve(path.join(dshHome(), 'skills')), origin: 'user-dsh', kind: 'platform' },
+    ...builtinSkillRoots(),
   ];
-  for (const dir of extra || []) if (typeof dir === 'string' && dir.trim()) roots.push(path.resolve(dir.trim()));
+  for (const dir of extra || []) {
+    if (typeof dir !== 'string' || !dir.trim()) continue;
+    roots.push({ dir: path.resolve(dir.trim()), origin: 'custom-root', kind: 'platform' });
+  }
   const seen = new Set();
-  return roots.filter((dir) => {
-    const key = path.resolve(dir);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return fs.existsSync(key);
+  return roots.filter((root) => {
+    if (seen.has(root.dir)) return false;
+    seen.add(root.dir);
+    return fs.existsSync(root.dir);
   });
 }
 
-/** Scan the skill library the same way skill-filesystem does: `<root>/<name>/SKILL.md`, else `<root>/<name>.md`. */
+/** Scan the same roots the skill-filesystem plugin reads: `<root>/<name>/SKILL.md`, else `<root>/<name>.md`. */
 function scanSkills(extraRoots) {
   const found = [];
   for (const root of skillRoots(extraRoots)) {
     let entries = [];
     try {
-      entries = fs.readdirSync(root, { withFileTypes: true });
+      entries = fs.readdirSync(root.dir, { withFileTypes: true });
     } catch {
       continue;
     }
     for (const entry of entries) {
       if (entry.name.startsWith('.')) continue;
-      const full = path.join(root, entry.name);
+      const full = path.join(root.dir, entry.name);
       if (entry.isDirectory()) {
         const file = path.join(full, 'SKILL.md');
         if (!fs.existsSync(file)) continue;
         const meta = parseFrontmatter(readFileText(file));
-        found.push({ id: entry.name, name: meta.name || entry.name, description: meta.description || '', path: full, file, root });
+        found.push({
+          id: entry.name,
+          name: meta.name || entry.name,
+          description: meta.description || '',
+          path: full,
+          file,
+          origin: root.origin,
+          source: root.kind === 'builtin' ? 'builtin' : 'platform',
+        });
       } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
         const meta = parseFrontmatter(readFileText(full));
         const id = entry.name.replace(/\.md$/i, '');
-        found.push({ id, name: meta.name || id, description: meta.description || '', path: full, file: full, root, single: true });
+        found.push({
+          id,
+          name: meta.name || id,
+          description: meta.description || '',
+          path: full,
+          file: full,
+          origin: root.origin,
+          source: root.kind === 'builtin' ? 'builtin' : 'platform',
+          single: true,
+        });
       }
     }
   }
@@ -527,7 +598,7 @@ function scanSkills(extraRoots) {
     if (seen.has(item.id)) return false;
     seen.add(item.id);
     return true;
-  }).map(({ root, file, ...rest }) => rest);
+  }).map(({ file, ...rest }) => rest);
 }
 
 function readFileText(file) {
@@ -538,18 +609,25 @@ function readFileText(file) {
   }
 }
 
-/** Materialise the chosen skills into this agent's skill pack so `customSkillDirs` can point at it. */
+/** Materialise the chosen skills into this agent's skill pack so `customSkillDirs` can point at it.
+ * Shipped skills are never copied: they stay read-only in their install root and are picked up via
+ * `includeDefaultRoots`, so a pack never grows a stale duplicate of a built-in skill. */
 function exportSkillPack(agent, library) {
-  if (!agent.skills.enabled || agent.skills.mode !== 'pack') return { exported: 0, dir: undefined };
+  if (!agent.skills.enabled || agent.skills.mode !== 'pack') return { exported: 0, dir: undefined, builtin: [] };
   const dir = packDirOf(agent.id);
   fs.rmSync(dir, { recursive: true, force: true });
   ensureDir(dir);
   let exported = 0;
   const missing = [];
+  const builtin = [];
   for (const id of agent.skills.ids) {
     const skill = library.find(item => item.id === id);
     if (!skill) {
       missing.push(id);
+      continue;
+    }
+    if (skill.source === 'builtin') {
+      builtin.push(id);
       continue;
     }
     try {
@@ -560,7 +638,7 @@ function exportSkillPack(agent, library) {
       missing.push(id);
     }
   }
-  return { exported, dir, missing };
+  return { exported, dir, missing, builtin };
 }
 
 /* ────────────────────────── store ────────────────────────── */
@@ -654,6 +732,12 @@ function apply(ctx, config = {}) {
     return scanSkills(libraryRoots());
   }
 
+  /** Ids of the shipped skills inside an already-scanned library, so a caller can reuse one scan
+   * instead of hitting the disk once per agent. */
+  function builtinSkillIdsOf(list) {
+    return (Array.isArray(list) ? list : []).filter(item => item.source === 'builtin').map(item => item.id);
+  }
+
   function presetRows() {
     const service = registry();
     if (!service || typeof service.list !== 'function') return [];
@@ -703,10 +787,13 @@ function apply(ctx, config = {}) {
   async function state() {
     const agents = listDocs();
     const ids = agents.map(agent => agent.id);
+    // One scan per state call: the agent verdicts and the picker list must describe the same roots.
+    const skills = library();
+    const builtinIds = builtinSkillIdsOf(skills);
     const presets = await presetRows();
     const presetById = new Map(presets.map(row => [row.id, row]));
     const items = agents.map((agent) => {
-      const verdict = check(agent, ids.filter(id => id !== agent.id));
+      const verdict = check(agent, ids.filter(id => id !== agent.id), builtinIds);
       const preset = presetById.get(agent.id);
       return {
         ...agent,
@@ -726,11 +813,15 @@ function apply(ctx, config = {}) {
           label: row.label,
           usable: !row.platforms || row.platforms.includes(process.platform),
         })),
-        skills: library(),
+        skills,
         mcps: mcpList(),
         presets,
         storeDir: docsDir(),
         packRoot: packRoot(),
+        skillDirs: {
+          custom: path.join(dshHome(), 'skills'),
+          builtin: builtinSkillRoots().map(root => ({ dir: root.dir, origin: root.origin })),
+        },
         platform: process.platform,
       },
     };
@@ -741,12 +832,20 @@ function apply(ctx, config = {}) {
     if (!manager || typeof manager.list !== 'function') return [];
     try {
       const rows = manager.list();
-      return (Array.isArray(rows) ? rows : []).map(row => ({
-        name: row.name,
-        configured: Boolean(row.configured),
-        status: row.status ? String(row.status.kind || row.status) : 'unknown',
-        transport: asString((mcpEntryOf(manager, row.name) || {}).transport, ''),
-      }));
+      return (Array.isArray(rows) ? rows : []).map((row) => {
+        // A server the manager only holds as a plugin registration (`configured: false`) is a
+        // built-in MCP service: it follows the plugin's lifetime and cannot be copied into an
+        // agent as its own client row, so it is selectable only in shared mode.
+        const kind = row.configured ? 'custom' : 'builtin';
+        return {
+          name: row.name,
+          kind,
+          editable: kind === 'custom',
+          configured: Boolean(row.configured),
+          status: row.status ? String(row.status.kind || row.status) : 'unknown',
+          transport: asString((mcpEntryOf(manager, row.name) || {}).transport, ''),
+        };
+      });
     } catch {
       return [];
     }
@@ -757,12 +856,30 @@ function apply(ctx, config = {}) {
     incoming.updatedAt = nowIso();
     if (!incoming.createdAt) incoming.createdAt = incoming.updatedAt;
     const ids = listDocs().map(agent => agent.id).filter(id => id !== incoming.id);
-    const verdict = check(incoming, ids);
+    const skills = library();
+    const verdict = check(incoming, ids, builtinSkillIdsOf(skills));
     if (verdict.errors.length > 0) {
       return { ok: false, error: 'error.minIncomplete', issues: verdict.issues, min: verdict.min, tab: verdict.errors[0].tab };
     }
+    // A dedicated row would have to copy the server's own client configuration, which a plugin
+    // registration (built-in MCP) does not expose: that server exists only while its plugin runs,
+    // so it can be shared, never replicated. Refuse instead of silently saving a shorter list.
+    if (incoming.mcp.mode === 'dedicated') {
+      const builtinNames = mcpList().filter(row => row.kind === 'builtin').map(row => row.name);
+      const picked = incoming.mcp.ids.filter(id => builtinNames.includes(id));
+      if (picked.length > 0) {
+        return {
+          ok: false,
+          error: 'error.mcpBuiltinDedicated',
+          params: { list: picked.join('、') },
+          tab: 'caps',
+          issues: [{ level: 'error', key: 'error.mcpBuiltinDedicated', params: { list: picked.join('、') }, tab: 'caps' }],
+          min: verdict.min,
+        };
+      }
+    }
     saveDoc(incoming);
-    const pack = exportSkillPack(incoming, library());
+    const pack = exportSkillPack(incoming, skills);
     const declaration = await declare(incoming);
     return { ok: true, agent: incoming, pack, declaration, ...(await state()) };
   }
@@ -841,7 +958,7 @@ function apply(ctx, config = {}) {
             const agent = listDocs().find(item => item.id === id);
             if (!agent) return send(res, 404, { ok: false, error: 'error.agentNotFound' });
             const ids = listDocs().map(item => item.id).filter(id => id !== agent.id);
-            return send(res, 200, { ok: true, agent, ...check(agent, ids) });
+            return send(res, 200, { ok: true, agent, ...check(agent, ids, builtinSkillIdsOf(library())) });
           }
           if (route === '/save' && req.method === 'POST') {
             const body = await readBody(req);
