@@ -226,7 +226,15 @@ window.__ModuleLoader__.load({
         return h('span', { className: 'ags-badge', 'data-kind': 'broken', title: agent.preset.broken }, '装配失败');
       }
       if (agent.ready && agent.declared) return h('span', { className: 'ags-badge', 'data-kind': 'ready' }, '可交付');
-      if (agent.ready) return h('span', { className: 'ags-badge', 'data-kind': 'pending' }, '已就绪未注册');
+      if (agent.ready) {
+        return h('span', {
+          className: 'ags-badge',
+          'data-kind': 'pending',
+          title: agent.declarationError
+            ? `未注册为 preset：${agent.declarationError}`
+            : '已就绪，但还没注册为 preset：打开它点一次「保存」即可，之后就能在预设选择器里选到',
+        }, '未注册');
+      }
       return h('span', { className: 'ags-badge', 'data-kind': 'draft' }, '草稿');
     }
 
@@ -480,7 +488,7 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'ags-title-row' },
               h('h1', null, draft.name ? `编辑智能体：${draft.name}` : '新建智能体'),
-              presetNote ? h('span', { className: 'ags-preset-note', 'data-kind': presetNote.kind }, presetNote.text) : null,
+              presetNote ? h('span', { className: 'ags-preset-note', 'data-kind': presetNote.kind, title: presetNote.detail || presetNote.text }, presetNote.text) : null,
               h('div', { className: 'ags-head-spacer' }),
               h(
                 'div',
@@ -1355,9 +1363,14 @@ window.__ModuleLoader__.load({
       if (mode === 'edit' && draft) {
         const presetNote = (() => {
           const known = agents.find(agent => agent.id === draft.id);
-          if (known && known.preset && known.preset.broken) return { kind: 'broken', text: 'preset 装配失败' };
+          if (known && known.preset && known.preset.broken) {
+            return { kind: 'broken', text: 'preset 装配失败', detail: known.preset.broken };
+          }
           if (known && known.preset) return { kind: 'ok', text: 'preset 已注册' };
-          return { kind: 'muted', text: '尚未注册为 preset' };
+          if (known && known.declarationError) {
+            return { kind: 'broken', text: '未注册', detail: `未注册为 preset：${known.declarationError}` };
+          }
+          return { kind: 'muted', text: '尚未注册为 preset', detail: '点一次「保存」，它会注册成 preset 并出现在预设选择器里' };
         })();
         return h(
           React.Fragment,
@@ -1475,7 +1488,7 @@ window.__ModuleLoader__.load({
 .ags-saved { font-size: 11.5px; color: var(--dsw-alias-state-success-primary); }
 .ags-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .ags-title-row h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: .3px; }
-.ags-preset-note { font-size: 11px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-secondary); }
+.ags-preset-note { font-size: 11px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-secondary); max-width: 168px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ags-preset-note[data-kind="ok"] { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 30%, transparent); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
 .ags-preset-note[data-kind="broken"] { color: var(--dsw-static-red-400); border-color: color-mix(in srgb, var(--dsw-static-red-400) 32%, transparent); background: color-mix(in srgb, var(--dsw-static-red-400) 14%, transparent); }
 

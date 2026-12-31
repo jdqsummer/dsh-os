@@ -640,6 +640,9 @@ const inject = ['agentPresets'];
 
 function apply(ctx, config = {}) {
   const managers = new Map();
+  // Last declaration failure per agent id, surfaced in `state()` so the page can say why a saved
+  // agent is missing from the preset picker instead of leaving it silently unregistered.
+  const declarationErrors = new Map();
   let disposed = false;
 
   const registry = () => ctx.get('agentPresets');
@@ -674,9 +677,13 @@ function apply(ctx, config = {}) {
     try {
       const unregister = await service.register(buildDefinition(agent, mcpManager()));
       if (typeof unregister === 'function') managers.set(agent.id, unregister);
+      declarationErrors.delete(agent.id);
       return { declared: true };
     } catch (error) {
-      return { declared: false, reason: error instanceof Error ? error.message : String(error) };
+      const reason = error instanceof Error ? error.message : String(error);
+      declarationErrors.set(agent.id, reason);
+      ctx.logger?.warn?.(`[agent-studio] preset「${agent.id}」未注册：${reason}`);
+      return { declared: false, reason };
     }
   }
 
@@ -684,6 +691,7 @@ function apply(ctx, config = {}) {
     const dispose = managers.get(id);
     if (!dispose) return;
     managers.delete(id);
+    declarationErrors.delete(id);
     try {
       await dispose();
     } catch {
@@ -706,6 +714,7 @@ function apply(ctx, config = {}) {
         min: verdict.min,
         preset: preset ? { id: preset.id, broken: preset.broken || null } : null,
         declared: managers.has(agent.id),
+        declarationError: declarationErrors.get(agent.id) || null,
       };
     });
     return {
