@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作流 · 列表与编排</title>
+<style>
+  :root{
+    --bg:#0e1014; --panel:#16181d; --panel-2:#1a1d23; --panel-3:#20242c; --panel-4:#262b34;
+    --line:#272b33; --line-strong:#343a45;
+    --text:#e8eaef; --text-2:#a2a9b8; --text-3:#6f7686;
+    --accent:#7d9bff; --accent-soft:rgba(125,155,255,.14);
+    --danger:#ff7b7b; --danger-soft:rgba(255,123,123,.12);
+    --ok:#4ecf9a; --ok-soft:rgba(78,207,154,.13);
+    --warn:#e3a740; --warn-soft:rgba(227,167,64,.13);
+    --radius:14px; --radius-sm:9px;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.28);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+  h1,h2,h3{margin:0;font-weight:600}
+
+  /* ===== 通用按钮 ===== */
+  .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line-strong);border-radius:9px;background:transparent;color:var(--text);font-size:12.5px;white-space:nowrap;transition:.15s}
+  .btn:hover{background:var(--panel-3)}
+  .btn.light{background:#fff;border-color:#fff;color:#14161a;font-weight:600}
+  .btn.light:hover{background:#e9ecf2;border-color:#e9ecf2}
+  .btn.tiny{height:26px;padding:0 9px;font-size:11.5px;border-radius:7px}
+  .btn.ghost{border-color:transparent;color:var(--text-2)}
+  .btn.ghost:hover{background:var(--panel-3);color:var(--text)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .link{background:none;border:0;padding:0;font-size:12.5px;color:var(--text-2)}
+  .link:hover{color:var(--text)}
+
+  /* ===== 视图 ===== */
+  .view{max-width:1220px;margin:0 auto;padding:26px 30px 70px}
+
+  /* ===== 列表页 ===== */
+  .page-head{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .ph-ico{width:30px;height:30px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--text-2);font-size:13px}
+  .page-head h1{font-size:19px;letter-spacing:.3px}
+  .page-head .sub{font-size:11.5px;color:var(--text-3);margin-left:2px}
+  .page-head .spacer{flex:1}
+
+  .toolbar{display:flex;align-items:center;gap:12px;margin:22px 0 18px}
+  .toolbar .grow{flex:1}
+  .search{position:relative;flex:1;max-width:440px;min-width:150px}
+  .search input{width:100%;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font-size:12.5px}
+  .search input::placeholder{color:var(--text-3)}
+  .search input:focus{outline:none;border-color:var(--line-strong);background:var(--panel-2)}
+  .sel{height:36px;padding:0 30px 0 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text-2);font-size:12.5px;appearance:none;
+       background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%236f7686' stroke-width='1.4' fill='none'/></svg>");
+       background-repeat:no-repeat;background-position:right 11px center;min-width:112px}
+  .sel:focus{outline:none;border-color:var(--line-strong)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:960px){ .grid{grid-template-columns:1fr} }
+
+  .card{display:flex;flex-direction:column;padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);box-shadow:var(--shadow);transition:.16s}
+  .card:hover{border-color:var(--line-strong);background:var(--panel-2)}
+  .card-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:13px}
+  .c-ico{width:36px;height:36px;border-radius:10px;background:var(--panel-3);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text-2);flex:none}
+  .c-hd{min-width:0;flex:1}
+  .c-name{font-size:16px;font-weight:600;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+  .c-name .ver{font-size:10.5px;color:var(--text-3);border:1px solid var(--line-strong);border-radius:5px;padding:0 5px;font-weight:400}
+  .c-desc{font-size:12px;color:var(--text-2);line-height:1.6;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+  .c-badge{font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid transparent;flex:none}
+  .c-badge[data-s="enabled"]{color:var(--ok);background:var(--ok-soft);border-color:rgba(78,207,154,.28)}
+  .c-badge[data-s="paused"]{color:var(--text-3);background:var(--panel-3);border-color:var(--line-strong)}
+
+  /* 阶段链条 */
+  .chain{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:13px 0 15px}
+  .chain .st{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--panel-3);border:1px solid var(--line-strong);color:var(--text-2);white-space:nowrap}
+  .chain .st[data-g="human"]{border-color:rgba(227,167,64,.42);color:#f0c274}
+  .chain .st[data-g="agent"]{border-color:rgba(125,155,255,.42);color:#b8c8ff}
+  .chain .ar{color:var(--text-3);font-size:10px}
+
+  .c-div{height:1px;background:var(--line);margin:0 0 12px}
+  .c-meta{display:flex;align-items:center;gap:14px;font-size:11.5px;color:var(--text-2);flex-wrap:wrap}
+  .c-meta .k{color:var(--text-3)}
+  .c-meta b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .c-actions{display:flex;gap:8px;margin-top:auto;padding-top:15px}
+  .c-actions .btn{height:36px;flex:1;justify-content:center}
+  .c-actions .btn.icon{flex:none;width:36px;padding:0}
+
+  /* 状态徽标 */
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+  .badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  .badge[data-s="passed"]{color:var(--ok);background:var(--ok-soft);border-color:rgba(78,207,154,.28)}
+  .badge[data-s="running"]{color:#9db4ff;background:var(--accent-soft);border-color:rgba(125,155,255,.3)}
+  .badge[data-s="waiting"]{color:#f0c274;background:var(--warn-soft);border-color:rgba(227,167,64,.3)}
+  .badge[data-s="failed"]{color:#ffb3b3;background:var(--danger-soft);border-color:rgba(255,123,123,.3)}
+  .badge[data-s="skipped"],.badge[data-s="pending"]{color:var(--text-3);background:var(--panel-3);border-color:var(--line-strong)}
+  .badge.plain::before{display:none}
+
+  /* ===== 编辑页 ===== */
+  .edit-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .back{width:30px;height:30px;border-radius:9px;border:1px solid var(--line-strong);background:var(--panel-2);display:flex;align-items:center;justify-content:center;color:var(--text-2);font-size:14px}
+  .back:hover{background:var(--panel-3);color:var(--text)}
+  .edit-head h1{font-size:18px;letter-spacing:.3px}
+  .edit-head .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .saved{font-size:11.5px;color:var(--text-3)}
+
+  .tabs{display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--line);position:relative}
+  .tabs button{height:44px;padding:0;border:0;background:none;font-size:13.5px;color:var(--text-3);position:relative;display:flex;align-items:center;gap:6px}
+  .tabs button:hover{color:var(--text-2)}
+  .tabs button[data-on="true"]{color:var(--text);font-weight:600}
+  .tabs button[data-on="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#fff;border-radius:2px}
+  .tabs .dot{width:5px;height:5px;border-radius:50%;background:var(--danger);display:none}
+  .tabs button[data-err="true"] .dot{display:block}
+  .tabs .cnt{font-size:10.5px;color:var(--text-3);background:var(--panel-3);border:1px solid var(--line-strong);border-radius:5px;padding:0 5px;font-weight:400}
+
+  .banner{display:none;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,123,123,.3);background:var(--danger-soft);color:#ffb3b3;font-size:12px;margin:16px 0 0;line-height:1.6}
+  .banner[data-on="true"]{display:flex}
+  .banner .x{margin-left:auto;background:none;border:0;color:#ffb3b3;font-size:15px;line-height:1;padding:0 0 0 8px;opacity:.7}
+  .banner ul{margin:4px 0 0;padding-left:16px}
+  .banner ul li{margin:2px 0}
+  .banner b{color:#fff}
+
+  .pane{padding:22px 0 0}
+  .pane-lead{font-size:12.5px;color:var(--text-2);margin-bottom:16px}
+  .panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px;margin-bottom:16px}
+  .panel h3{font-size:13px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .panel .ph{font-size:11.5px;color:var(--text-3);margin-bottom:14px}
+  .panel .hd-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+  .panel .hd-row .grow{flex:1}
+
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field > .label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);margin-bottom:7px}
+  .req{color:var(--danger);font-size:12px}
+  .tag-o{font-size:10px;color:var(--text-3);border:1px solid var(--line-strong);border-radius:5px;padding:0 4px;line-height:1.6}
+  .tip{font-size:11.5px;color:var(--text-3);margin-top:6px;line-height:1.6}
+  .tip b{color:var(--text-2);font-weight:600}
+  .label .lnk{margin-left:auto;font-size:11.5px;color:var(--accent);background:none;border:0}
+
+  input.text, select.text, textarea.text{
+    width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel-2);
+    padding:9px 12px;font-size:12.5px;line-height:1.6;color:var(--text);
+  }
+  input.text::placeholder, textarea.text::placeholder{color:var(--text-3)}
+  input.text:focus, select.text:focus, textarea.text:focus{outline:none;border-color:#48505f;background:var(--panel-3);box-shadow:0 0 0 3px rgba(125,155,255,.12)}
+  input.text[data-invalid="true"], textarea.text[data-invalid="true"]{border-color:rgba(255,123,123,.6);background:rgba(255,123,123,.05)}
+  textarea.text{resize:vertical;min-height:72px}
+  textarea.mono{font-family:var(--mono);font-size:12px;line-height:1.7}
+  select.text{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%236f7686' stroke-width='1.4' fill='none'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+  .inline{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .inline-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media (max-width:820px){ .inline,.inline-3{grid-template-columns:1fr} }
+
+  .switch-row{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .switch-row:last-child{border-bottom:0}
+  .switch{position:relative;width:34px;height:19px;border-radius:10px;background:#3a414e;border:1px solid #464d5a;padding:0;transition:background .16s;flex:none;margin-top:2px}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .16s}
+  .switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+  .switch[aria-checked="true"]::after{transform:translateX(15px)}
+  .switch-row .txt{min-width:0;flex:1}
+  .switch-row .txt .n{font-size:12.5px;color:var(--text)}
+  .switch-row .txt .h{font-size:11.5px;color:var(--text-3);margin-top:1px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{height:30px;padding:0 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel-2);font-size:12px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
+  .chip[data-on="true"]{border-color:rgba(125,155,255,.5);background:var(--accent-soft);color:#c2d0ff}
+
+  /* 阶段编排 */
+  .stage-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .stage-head .grow{flex:1}
+  .stage-head h3{font-size:13px}
+  .stage-head .sum{font-size:11.5px;color:var(--text-3)}
+
+  .rail{position:relative;padding-left:0}
+  .stage{position:relative;border:1px solid var(--line-strong);border-radius:12px;background:var(--panel-2);margin-bottom:10px;overflow:hidden;transition:.16s}
+  .stage:hover{border-color:#414a58}
+  .stage[data-open="true"]{border-color:#4b5566;background:var(--panel)}
+  .stage-bar{display:flex;align-items:center;gap:11px;padding:13px 15px}
+  .stage-no{width:24px;height:24px;border-radius:7px;background:var(--panel-4);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--text-2);flex:none;font-variant-numeric:tabular-nums}
+  .stage-nm{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+  .stage-nm .ag{font-size:11px;color:#b8c8ff;background:var(--accent-soft);border:1px solid rgba(125,155,255,.32);border-radius:5px;padding:1px 6px;font-weight:400}
+  .stage-sub{font-size:11px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:520px}
+  .stage-mid{min-width:0;flex:1}
+  .stage-tags{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+  .gtag{font-size:10.5px;padding:2px 7px;border-radius:6px;border:1px solid var(--line-strong);background:var(--panel-3);color:var(--text-2);white-space:nowrap}
+  .gtag[data-k="human"]{border-color:rgba(227,167,64,.4);color:#f0c274;background:var(--warn-soft)}
+  .gtag[data-k="agent"]{border-color:rgba(125,155,255,.4);color:#b8c8ff;background:var(--accent-soft)}
+  .stage-tools{display:flex;gap:4px;flex:none}
+  .icobtn{width:26px;height:26px;border-radius:7px;border:1px solid transparent;background:none;color:var(--text-3);display:flex;align-items:center;justify-content:center;font-size:12px}
+  .icobtn:hover{background:var(--panel-3);color:var(--text);border-color:var(--line-strong)}
+  .icobtn[disabled]{opacity:.35;cursor:not-allowed}
+  .stage-body{border-top:1px solid var(--line);padding:16px 15px 18px;background:var(--panel)}
+
+  .gate-item{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);margin-bottom:8px}
+  .gate-item .gi-ico{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;flex:none;margin-top:1px}
+  .gate-item[data-k="file"] .gi-ico{background:rgba(78,207,154,.14);color:var(--ok);border:1px solid rgba(78,207,154,.28)}
+  .gate-item[data-k="check"] .gi-ico{background:rgba(125,155,255,.14);color:#9db4ff;border:1px solid rgba(125,155,255,.3)}
+  .gate-item[data-k="agent"] .gi-ico{background:rgba(227,167,64,.14);color:#f0c274;border:1px solid rgba(227,167,64,.3)}
+  .gate-item[data-k="approval"] .gi-ico{background:rgba(227,167,64,.14);color:#f0c274;border:1px solid rgba(227,167,64,.3)}
+  .gate-item .gi-txt{flex:1;min-width:0;font-size:12px;color:var(--text)}
+  .gate-item .gi-txt .d{font-size:11px;color:var(--text-3);margin-top:1px;font-family:var(--mono)}
+  .gate-item .rm{flex:none;background:none;border:0;color:var(--text-3);font-size:13px;padding:0 2px}
+  .gate-item .rm:hover{color:var(--danger)}
+  .add-gate{margin-top:2px}
+
+  .del-zone{display:flex;justify-content:space-between;align-items:center;padding-top:14px;margin-top:4px;border-top:1px solid var(--line)}
+
+  /* 运行记录 */
+  .run-row{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);margin-bottom:9px;transition:.15s}
+  .run-row:hover{border-color:var(--line-strong);background:var(--panel-3)}
+  .run-when{font-size:12.5px;font-variant-numeric:tabular-nums;min-width:132px}
+  .run-trig{font-size:11px;color:var(--text-3);min-width:74px}
+  .run-mid{flex:1;min-width:0;font-size:11.5px;color:var(--text-2)}
+  .run-mid .stage-dots{display:flex;align-items:center;gap:4px}
+  .sd{width:16px;height:5px;border-radius:3px;background:var(--panel-4);border:1px solid var(--line-strong)}
+  .sd[data-s="passed"]{background:var(--ok);border-color:var(--ok)}
+  .sd[data-s="running"]{background:var(--accent);border-color:var(--accent)}
+  .sd[data-s="waiting"]{background:var(--warn);border-color:var(--warn)}
+  .sd[data-s="failed"]{background:var(--danger);border-color:var(--danger)}
+  .run-dur{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+  .run-go{color:var(--text-3);font-size:13px}
+
+  .empty{padding:36px;text-align:center;color:var(--text-3);font-size:12.5px;border:1px dashed var(--line-strong);border-radius:var(--radius)}
+
+  /* ===== 运行详情 ===== */
+  .run-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+  .run-head h1{font-size:18px}
+  .run-kv{display:flex;gap:22px;flex-wrap:wrap;font-size:11.5px;color:var(--text-3);margin:10px 0 22px}
+  .run-kv b{color:var(--text-2);font-weight:500;font-variant-numeric:tabular-nums}
+  .run-kv code{font-family:var(--mono);color:var(--text-2);font-size:11px}
+
+  .tl{position:relative;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:1px;background:var(--line-strong)}
+  .tl-node{position:relative;margin-bottom:14px}
+  .tl-node .dotx{position:absolute;left:-26px;top:15px;width:15px;height:15px;border-radius:50%;border:2px solid var(--panel-4);background:var(--bg);display:flex;align-items:center;justify-content:center}
+  .tl-node[data-s="passed"] .dotx{border-color:var(--ok);background:var(--ok)}
+  .tl-node[data-s="running"] .dotx{border-color:var(--accent);background:var(--accent)}
+  .tl-node[data-s="waiting"] .dotx{border-color:var(--warn);background:var(--warn)}
+  .tl-node[data-s="failed"] .dotx{border-color:var(--danger);background:var(--danger)}
+  .tl-node[data-s="skipped"] .dotx{border-color:var(--line-strong);background:var(--panel-3)}
+
+  .tl-card{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+  .tl-node[data-s="waiting"] .tl-card{border-color:rgba(227,167,64,.4)}
+  .tl-node[data-s="failed"] .tl-card{border-color:rgba(255,123,123,.35)}
+  .tl-bar{display:flex;align-items:center;gap:10px;padding:12px 14px}
+  .tl-bar .nm{font-size:13px;font-weight:600}
+  .tl-bar .ag{font-size:11px;color:var(--text-3)}
+  .tl-bar .grow{flex:1}
+  .tl-bar .tm{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .tl-body{border-top:1px solid var(--line);padding:13px 14px;background:var(--panel-2)}
+  .chk{display:flex;align-items:flex-start;gap:8px;font-size:11.5px;padding:5px 0;border-bottom:1px dashed var(--line);line-height:1.6}
+  .chk:last-child{border-bottom:0}
+  .chk .ck{width:14px;flex:none;text-align:center;font-size:10px;margin-top:1px}
+  .chk[data-ok="true"] .ck{color:var(--ok)}
+  .chk[data-ok="wait"] .ck{color:var(--warn)}
+  .chk[data-ok="false"] .ck{color:var(--danger)}
+  .chk .cd{color:var(--text-3);font-family:var(--mono);font-size:11px}
+  .tl-acts{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .tl-arts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .art{font-size:11px;font-family:var(--mono);color:#b8c8ff;background:var(--accent-soft);border:1px solid rgba(125,155,255,.3);border-radius:6px;padding:2px 7px}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(12px);opacity:0;transition:.22s;padding:9px 16px;border-radius:9px;background:#2a313c;border:1px solid var(--line-strong);color:var(--text);font-size:12.5px;box-shadow:var(--shadow);pointer-events:none;z-index:50}
+  .toast[data-on="true"]{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   数据（原型内置示例）
+   ========================================================= */
+const AGENTS = [
+  { id: 'freebuf',      name: 'freebuf',        role: '安全资讯解读与日报撰写' },
+  { id: 'reviewer',     name: 'reviewer',       role: '交付物复核，只判不写' },
+  { id: 'archivist',    name: 'archivist',      role: '归档与 git 提交' },
+  { id: 'triage',       name: 'triage',         role: '漏洞通告分诊' },
+  { id: 'digger',       name: 'digger',         role: '供应商尽调取证' }
+];
+
+const REQUIRE_LIB = {
+  file:  { label: '文件要求',   hint: '产物文件存在 + 最小字节' },
+  check: { label: '结构检查',   hint: '内置检查器，0 成本' },
+  agent: { label: '评审智能体', hint: '一次子智能体调用，返回 pass/fail' }
+};
+
+function baseGate() { return { require: [], approval: 'none', onFail: 'retry' }; }
+
+const WORKFLOWS = [
+  {
+    id: 'wf-security-daily', name: '安全日报', version: 3, status: 'enabled',
+    desc: '采集当日安全资讯，撰写带 frontmatter 的日报，复核后归档到 git。',
+    trigger: { manual: true, schedule: { kind: 'cron', expr: '0 8 * * *', tz: 'Asia/Shanghai' } },
+    input:  { fields: [ { key: 'date', type: 'date', required: true, def: 'today' }, { key: 'sources', type: 'list', required: false } ] },
+    acceptance: { require: ['deliverable: daily/{{date}}-report.md'], approval: true },
+    notify: 'session',
+    git: { enabled: true, repo: 'git@github.com:jdqsummer/security-daily.git', branch: 'main', path: 'daily/' },
+    stages: [
+      { id:'collect', name:'采集', agent:'freebuf', mode:'single',
+        instruction:'抓取当日安全牛 / FreeBuf / 安全客更新，去重后落 raw 文件；每条保留标题、链接、发布时间。',
+        inputs:['trigger.payload'], outputs:['stages.collect.raw'],
+        gate:{ require:[
+          { kind:'file', path:'daily/{{date}}-raw.md', minBytes:2000 },
+          { kind:'check', id:'frontmatter-required', args:'title, date, sources' }
+        ], approval:'none', onFail:'retry' },
+        budget:{ maxAttempts:2, maxMinutes:10, maxTurns:12 } },
+      { id:'write', name:'撰写', agent:'freebuf', mode:'single',
+        instruction:'基于 raw 内容写日报：趋势判断、痛点总结、框架提炼；必须带 YAML frontmatter 与原文引用链接。',
+        inputs:['stages.collect.raw'], outputs:['stages.write.report'],
+        gate:{ require:[
+          { kind:'file', path:'daily/{{date}}-report.md', minBytes:6000 },
+          { kind:'check', id:'min-sections', args:'4' },
+          { kind:'check', id:'min-links', args:'3' }
+        ], approval:'none', onFail:'retry' },
+        budget:{ maxAttempts:2, maxMinutes:15, maxTurns:18 } },
+      { id:'review', name:'复核', agent:'reviewer', mode:'single',
+        instruction:'按验收口径复核日报：事实与引用是否对应、结论是否有依据、是否含敏感表述。不合格给出具体修改点。',
+        inputs:['stages.write.report'], outputs:[],
+        gate:{ require:[
+          { kind:'agent', id:'review', args:'事实一致性 / 引用有效性 / 结论有依据' }
+        ], approval:'human', onFail:'fallback' },
+        budget:{ maxAttempts:3, maxMinutes:10, maxTurns:8 } },
+      { id:'archive', name:'归档', agent:'archivist', mode:'single',
+        instruction:'把通过复核的日报提交到 daily/ 目录并推送分支，返回提交哈希。',
+        inputs:['stages.write.report'], outputs:['stages.archive.commit'],
+        gate:{ require:[
+          { kind:'check', id:'git-commit-exists', args:'branch=main' }
+        ], approval:'none', onFail:'abort' },
+        budget:{ maxAttempts:1, maxMinutes:5, maxTurns:6 } }
+    ]
+  },
+  {
+    id: 'wf-weekly-digest', name: '周报汇总', version: 1, status: 'enabled',
+    desc: '把一周的日报合并成周报，做趋势对比后归档。每周五 18:00 自动跑。',
+    trigger: { manual: true, schedule: { kind: 'cron', expr: '0 18 * * 5', tz: 'Asia/Shanghai' } },
+    input:  { fields: [ { key: 'week', type: 'string', required: true, def: 'this-week' } ] },
+    acceptance: { require: ['deliverable: weekly/{{week}}-digest.md'], approval: true },
+    notify: 'session', git: { enabled: true, repo: 'git@github.com:jdqsummer/security-daily.git', branch: 'main', path: 'weekly/' },
+    stages: [
+      { id:'gather', name:'归集', agent:'freebuf', mode:'single', instruction:'汇总本周 5 篇日报，抽取主题与高频关键词。', inputs:['trigger.payload'], outputs:['stages.gather.set'],
+        gate:{ require:[{ kind:'check', id:'min-items', args:'5' }], approval:'none', onFail:'retry' }, budget:{ maxAttempts:2, maxMinutes:8, maxTurns:10 } },
+      { id:'trend', name:'趋势对比', agent:'freebuf', mode:'single', instruction:'对比上周，输出新出现与被淡化的主题。', inputs:['stages.gather.set'], outputs:[],
+        gate:{ require:[{ kind:'file', path:'weekly/{{week}}-trend.md', minBytes:1500 }], approval:'none', onFail:'retry' }, budget:{ maxAttempts:2, maxMinutes:10, maxTurns:12 } },
+      { id:'compose', name:'成文', agent:'freebuf', mode:'single', instruction:'合成周报正文，带数据小结与下周关注点。', inputs:['stages.gather.set'], outputs:['stages.compose.md'],
+        gate:{ require:[{ kind:'file', path:'weekly/{{week}}-digest.md', minBytes:4000 }], approval:'none', onFail:'retry' }, budget:{ maxAttempts:2, maxMinutes:15, maxTurns:16 } },
+      { id:'sign', name:'签发', agent:'reviewer', mode:'single', instruction:'复核并签发。', inputs:['stages.compose.md'], outputs:[],
+        gate:{ require:[{ kind:'agent', id:'review', args:'口径一致' }], approval:'human', onFail:'abort' }, budget:{ maxAttempts:2, maxMinutes:8, maxTurns:6 } }
+    ]
+  },
+  {
+    id: 'wf-vuln-triage', name: '漏洞通告分诊', version: 2, status: 'paused',
+    desc: '把新到的漏洞通告分级，产出处置建议与影响面清单。暂停中，等事件触发接线。',
+    trigger: { manual: true, schedule: null },
+    input:  { fields: [ { key: 'cve', type: 'string', required: true, def: '' } ] },
+    acceptance: { require: ['deliverable: triage/{{cve}}.md'], approval: false },
+    notify: 'session', git: { enabled: false, repo: '', branch: 'main', path: '' },
+    stages: [
+      { id:'parse', name:'解析', agent:'triage', mode:'single', instruction:'解析通告原文，抽取 CVSS、受影响组件与利用条件。', inputs:['trigger.payload'], outputs:['stages.parse.rec'],
+        gate:{ require:[{ kind:'check', id:'json-schema', args:'cve, cvss, components' }], approval:'none', onFail:'retry' }, budget:{ maxAttempts:2, maxMinutes:6, maxTurns:8 } },
+      { id:'impact', name:'影响面', agent:'triage', mode:'single', instruction:'对照资产清单判断是否在册，输出受影响范围。', inputs:['stages.parse.rec'], outputs:[],
+        gate:{ require:[{ kind:'file', path:'triage/{{cve}}-impact.md', minBytes:600 }], approval:'none', onFail:'continue' }, budget:{ maxAttempts:1, maxMinutes:8, maxTurns:10 } },
+      { id:'advise', name:'处置建议', agent:'reviewer', mode:'single', instruction:'给出临时缓解与长期修复建议。', inputs:['stages.parse.rec'], outputs:['stages.advise.md'],
+        gate:{ require:[{ kind:'agent', id:'review', args:'可执行性' }], approval:'none', onFail:'abort' }, budget:{ maxAttempts:2, maxMinutes:8, maxTurns:8 } }
+    ]
+  },
+  {
+    id: 'wf-vendor-dd', name: '供应商准入尽调', version: 1, status: 'enabled',
+    desc: '五段式尽调：取证、资质、安全能力、合同条款、结论。每段都有门禁，最后人签。',
+    trigger: { manual: true, schedule: null },
+    input:  { fields: [ { key: 'vendor', type: 'string', required: true, def: '' } ] },
+    acceptance: { require: ['deliverable: dd/{{vendor}}-report.md'], approval: true },
+    notify: 'session', git: { enabled: true, repo: 'git@github.com:jdqsummer/vendor-dd.git', branch: 'main', path: 'dd/' },
+    stages: [
+      { id:'evidence', name:'取证', agent:'digger', mode:'single', instruction:'收集公开信息与官网材料，保留出处链接。', inputs:['trigger.payload'], outputs:['stages.evidence.pack'],
+        gate:{ require:[{ kind:'check', id:'min-links', args:'5' }], approval:'none', onFail:'retry' }, budget:{ maxAttempts:2, maxMinutes:20, maxTurns:20 } },
+      { id:'qualify', name:'资质核验', agent:'digger', mode:'single', instruction:'核验营业执照、认证与资质有效期。', inputs:['stages.evidence.pack'], outputs:[],
+        gate:{ require:[{ kind:'file', path:'dd/{{vendor}}-qual.md', minBytes:1200 }], approval:'none', onFail:'retry' }, budget:{ maxAttempts:2, maxMinutes:15, maxTurns:12 } },
+      { id:'security', name:'安全能力', agent:'reviewer', mode:'single', instruction:'评估其安全能力与历史事件。', inputs:['stages.evidence.pack'], outputs:[],
+        gate:{ require:[{ kind:'agent', id:'review', args:'证据充分' }], approval:'none', onFail:'retry' }, budget:{ maxAttempts:2, maxMinutes:15, maxTurns:12 } },
+      { id:'contract', name:'合同条款', agent:'digger', mode:'single', instruction:'抽取数据与责任条款要点。', inputs:['stages.evidence.pack'], outputs:[],
+        gate:{ require:[{ kind:'file', path:'dd/{{vendor}}-contract.md', minBytes:800 }], approval:'none', onFail:'continue' }, budget:{ maxAttempts:1, maxMinutes:12, maxTurns:10 } },
+      { id:'conclude', name:'结论', agent:'reviewer', mode:'single', instruction:'汇总出准入结论与条件。', inputs:['stages.evidence.pack'], outputs:['stages.conclude.md'],
+        gate:{ require:[{ kind:'agent', id:'review', args:'结论与证据一致' }], approval:'human', onFail:'abort' }, budget:{ maxAttempts:2, maxMinutes:10, maxTurns:8 } }
+    ]
+  }
+];
+
+/* 运行记录 */
+const RUNS = {
+  'wf-security-daily': [
+    { id:'run-20270101-0800-a1b2', wf:'wf-security-daily', ver:3, trigger:'定时', status:'passed',
+      startedAt:'2027-01-01 08:00', dur:'12 分 48 秒',
+      stages:[
+        { id:'collect', status:'passed', attempt:1, dur:'3.2 分', agent:'freebuf',
+          arts:['daily/2027-01-01-raw.md'],
+          checks:[ {id:'file', ok:true, d:'2184 bytes ≥ 2000'}, {id:'frontmatter-required', ok:true, d:'3/3 键'} ] },
+        { id:'write', status:'passed', attempt:1, dur:'6.1 分', agent:'freebuf',
+          arts:['daily/2027-01-01-report.md'],
+          checks:[ {id:'file', ok:true, d:'8123 bytes ≥ 6000'}, {id:'min-sections', ok:true, d:'5 ≥ 4'}, {id:'min-links', ok:true, d:'7 ≥ 3'} ] },
+        { id:'review', status:'passed', attempt:2, dur:'2.4 分', agent:'reviewer', note:'第 1 次人签打回：第 2 节结论缺原文依据',
+          checks:[ {id:'agent:review', ok:true, d:'verdict=pass，0 条修改点'} ], approval:'人工签字通过' },
+        { id:'archive', status:'passed', attempt:1, dur:'1.1 分', agent:'archivist',
+          arts:['commit 4f2a91c'],
+          checks:[ {id:'git-commit-exists', ok:true, d:'main @ 4f2a91c'} ] }
+      ] },
+    { id:'run-20261231-0800-c3d4', wf:'wf-security-daily', ver:3, trigger:'定时', status:'waiting',
+      startedAt:'2026-12-31 08:00', dur:'9 分 12 秒（进行中）',
+      stages:[
+        { id:'collect', status:'passed', attempt:1, dur:'3.0 分', agent:'freebuf', arts:['daily/2026-12-31-raw.md'],
+          checks:[ {id:'file', ok:true, d:'2410 bytes ≥ 2000'}, {id:'frontmatter-required', ok:true, d:'3/3 键'} ] },
+        { id:'write', status:'passed', attempt:1, dur:'6.2 分', agent:'freebuf', arts:['daily/2026-12-31-report.md'],
+          checks:[ {id:'file', ok:true, d:'7841 bytes ≥ 6000'}, {id:'min-sections', ok:true, d:'4 ≥ 4'}, {id:'min-links', ok:true, d:'5 ≥ 3'} ] },
+        { id:'review', status:'waiting', attempt:1, dur:'—', agent:'reviewer',
+          checks:[ {id:'agent:review', ok:true, d:'verdict=pass，2 条建议'} ], approval:'待人工签字',
+          pending:true },
+        { id:'archive', status:'pending', attempt:0, dur:'—', agent:'archivist', checks:[], arts:[] }
+      ] },
+    { id:'run-20261230-0800-e5f6', wf:'wf-security-daily', ver:3, trigger:'定时', status:'failed',
+      startedAt:'2026-12-30 08:00', dur:'6 分 03 秒',
+      stages:[
+        { id:'collect', status:'failed', attempt:2, dur:'6.0 分', agent:'freebuf', arts:['daily/2026-12-30-raw.md'],
+          checks:[ {id:'file', ok:false, d:'0 bytes < 2000（第 2 次仍空）'}, {id:'frontmatter-required', ok:false, d:'未命中'} ],
+          note:'两次抓取均被源站 403，onFail=retry 触顶后中止' },
+        { id:'write', status:'skipped', attempt:0, dur:'—', agent:'freebuf', checks:[], arts:[] },
+        { id:'review', status:'skipped', attempt:0, dur:'—', agent:'reviewer', checks:[], arts:[] },
+        { id:'archive', status:'skipped', attempt:0, dur:'—', agent:'archivist', checks:[], arts:[] }
+      ] }
+  ],
+  'wf-weekly-digest': [
+    { id:'run-20261226-1800-77aa', wf:'wf-weekly-digest', ver:1, trigger:'定时', status:'passed',
+      startedAt:'2026-12-26 18:00', dur:'21 分',
+      stages:[
+        { id:'gather', status:'passed', attempt:1, dur:'5 分', agent:'freebuf', arts:['weekly/2026-W52-set.json'], checks:[{id:'min-items', ok:true, d:'5 ≥ 5'}] },
+        { id:'trend', status:'passed', attempt:1, dur:'6 分', agent:'freebuf', arts:['weekly/2026-W52-trend.md'], checks:[{id:'file', ok:true, d:'2310 bytes ≥ 1500'}] },
+        { id:'compose', status:'passed', attempt:1, dur:'8 分', agent:'freebuf', arts:['weekly/2026-W52-digest.md'], checks:[{id:'file', ok:true, d:'6210 bytes ≥ 4000'}] },
+        { id:'sign', status:'passed', attempt:1, dur:'2 分', agent:'reviewer', checks:[{id:'agent:review', ok:true, d:'verdict=pass'}], approval:'人工签字通过' }
+      ] }
+  ],
+  'wf-vuln-triage': [
+    { id:'run-20261228-1010-99bb', wf:'wf-vuln-triage', ver:2, trigger:'手动', status:'failed',
+      startedAt:'2026-12-28 10:10', dur:'4 分',
+      stages:[
+        { id:'parse', status:'passed', attempt:1, dur:'2 分', agent:'triage', arts:[], checks:[{id:'json-schema', ok:true, d:'3/3 字段'}] },
+        { id:'impact', status:'failed', attempt:1, dur:'2 分', agent:'triage', arts:[], checks:[{id:'file', ok:false, d:'triage/CVE-2026-4412-impact.md 不存在'}], note:'资产清单接口未配置，onFail=continue 已降级' },
+        { id:'advise', status:'passed', attempt:1, dur:'2 分', agent:'reviewer', arts:['triage/CVE-2026-4412.md'], checks:[{id:'agent:review', ok:true, d:'verdict=pass'}] }
+      ] }
+  ],
+  'wf-vendor-dd': [
+    { id:'run-20261215-1400-ff01', wf:'wf-vendor-dd', ver:1, trigger:'手动', status:'passed',
+      startedAt:'2026-12-15 14:00', dur:'46 分',
+      stages:[
+        { id:'evidence', status:'passed', attempt:2, dur:'18 分', agent:'digger', arts:['dd/acme-evidence.md'], checks:[{id:'min-links', ok:true, d:'9 ≥ 5'}] },
+        { id:'qualify', status:'passed', attempt:1, dur:'9 分', agent:'digger', arts:['dd/acme-qual.md'], checks:[{id:'file', ok:true, d:'1620 bytes ≥ 1200'}] },
+        { id:'security', status:'passed', attempt:1, dur:'11 分', agent:'reviewer', checks:[{id:'agent:review', ok:true, d:'verdict=pass'}] },
+        { id:'contract', status:'failed', attempt:1, dur:'5 分', agent:'digger', checks:[{id:'file', ok:false, d:'未提供合同附件'}], note:'onFail=continue，记为降级' },
+        { id:'conclude', status:'passed', attempt:1, dur:'3 分', agent:'reviewer', arts:['dd/acme-report.md'], checks:[{id:'agent:review', ok:true, d:'verdict=pass'}], approval:'人工签字通过' }
+      ] }
+  ]
+};
+
+const STAGE_STATUS_CN = { pending:'待执行', running:'执行中', waiting:'待人签', passed:'通过', failed:'失败', skipped:'跳过' };
+const RUN_STATUS_CN   = { running:'执行中', waiting:'待人签', passed:'已通过', failed:'已失败', aborted:'已中止' };
+const RUN_STATUS_KEY = { running:'running', waiting:'waiting', passed:'passed', failed:'failed', aborted:'failed' };
+const ONFAIL_CN = { retry:'重试同阶段', fallback:'跳补救阶段', continue:'降级继续', abort:'中止整条' };
+const MODE_CN   = { single:'单执行者', fanout:'扇出并行', vote:'多票裁决' };
+const APPROVAL_CN = { none:'不需要人工', human:'必须人工签字', humanOnFail:'仅失败时人工确认' };
+
+/* =========================================================
+   状态
+   ========================================================= */
+const state = {
+  view: 'list',          // list | edit | run
+  tab: 'base',           // base | stages | deliver | runs
+  wfId: null,
+  wf: null,              // 编辑中的副本
+  open: {},              // 展开的阶段
+  runId: null,
+  errors: [],
+  dirty: false,
+  filter: 'all',
+  q: ''
+};
+
+const $app = document.getElementById('app');
+const $toast = document.getElementById('toast');
+
+/* =========================================================
+   工具
+   ========================================================= */
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) {
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+      else e.setAttribute(k, v);
+    }
+  }
+  for (const kid of kids.flat(3)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    e.appendChild(typeof kid === 'string' || typeof kid === 'number' ? document.createTextNode(String(kid)) : kid);
+  }
+  return e;
+}
+function toast(msg) {
+  $toast.textContent = msg;
+  $toast.setAttribute('data-on', 'true');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => $toast.setAttribute('data-on', 'false'), 2000);
+}
+function agentOf(id) { return AGENTS.find(a => a.id === id) || { id, name: id, role: '（智能体已失效）' }; }
+function wfById(id) { return WORKFLOWS.find(w => w.id === id); }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function badge(status, text) { return h('span', { class: 'badge', 'data-s': RUN_STATUS_KEY[status] || status }, text || RUN_STATUS_CN[status] || status); }
+function stageBadge(s) {
+  return h('span', { class: 'badge', 'data-s': s === 'waiting' ? 'waiting' : s }, STAGE_STATUS_CN[s] || s);
+}
+function gateSummary(g) {
+  const parts = [];
+  if (g.require && g.require.length) parts.push('门禁 ' + g.require.length + ' 条');
+  if (g.approval === 'human') parts.push('人签');
+  if (g.approval === 'humanOnFail') parts.push('失败人签');
+  return parts.join(' · ') || '门禁未配置';
+}
+
+/* =========================================================
+   视图 1：工作流列表
+   ========================================================= */
+function viewList() {
+  const wrap = h('div', { class: 'view' });
+
+  wrap.appendChild(h('div', { class: 'page-head' },
+    h('div', { class: 'ph-ico', html: '◈' }),
+    h('h1', null, '工作流'),
+    h('span', { class: 'sub' }, WORKFLOWS.length + ' 条 · 阶段化编排'),
+    h('div', { class: 'spacer' }),
+    h('button', { class: 'btn', onclick: () => toast('原型：新建工作流走同一套四 tab 编辑器') }, '导入 JSON'),
+    h('button', { class: 'btn light', onclick: () => toast('原型：新建工作流') }, '＋ 新建工作流')
+  ));
+
+  const list = WORKFLOWS.filter(w => state.filter === 'all' || w.status === state.filter)
+                       .filter(w => !state.q || (w.name + w.desc).toLowerCase().includes(state.q.toLowerCase()));
+
+  wrap.appendChild(h('div', { class: 'toolbar' },
+    h('div', { class: 'search' },
+      h('input', { placeholder: '搜索工作流名称或描述', value: state.q,
+        oninput: e => { state.q = e.target.value; render(); } })),
+    h('select', { class: 'sel', onchange: e => { state.filter = e.target.value; render(); } },
+      h('option', { value: 'all', selected: state.filter === 'all' }, '全部状态'),
+      h('option', { value: 'enabled', selected: state.filter === 'enabled' }, '启用中'),
+      h('option', { value: 'paused', selected: state.filter === 'paused' }, '已暂停')
+    ),
+    h('div', { class: 'grow' }),
+    h('span', { class: 'saved' }, '保存位置  $DSH_HOME/workflows')
+  ));
+
+  if (!list.length) {
+    wrap.appendChild(h('div', { class: 'empty' }, '没有匹配的工作流'));
+  } else {
+    const grid = h('div', { class: 'grid' });
+    list.forEach(w => grid.appendChild(wfCard(w)));
+    wrap.appendChild(grid);
+  }
+  return wrap;
+}
+
+function wfCard(w) {
+  const runs = RUNS[w.id] || [];
+  const last = runs[0];
+  const finished = runs.filter(r => r.status === 'passed' || r.status === 'failed' || r.status === 'aborted');
+  const passRate = finished.length ? Math.round(finished.filter(r => r.status === 'passed').length / finished.length * 100) : null;
+
+  const chain = h('div', { class: 'chain' });
+  w.stages.forEach((s, i) => {
+    if (i) chain.appendChild(h('span', { class: 'ar', html: '›' }));
+    const g = s.gate;
+    const kind = g.approval === 'human' ? 'human'
+      : (g.require || []).some(r => r.kind === 'agent') ? 'agent' : '';
+    chain.appendChild(h('span', { class: 'st', 'data-g': kind }, s.name));
+  });
+
+  return h('div', { class: 'card' },
+    h('div', { class: 'card-top' },
+      h('div', { class: 'c-ico', html: '◈' }),
+      h('div', { class: 'c-hd' },
+        h('div', { class: 'c-name' }, w.name, h('span', { class: 'ver' }, 'v' + w.version)),
+        h('div', { class: 'c-desc' }, w.desc)
+      ),
+      h('span', { class: 'c-badge', 'data-s': w.status }, w.status === 'enabled' ? '启用' : '暂停')
+    ),
+    chain,
+    h('div', { class: 'c-div' }),
+    h('div', { class: 'c-meta' },
+      h('span', null, h('span', { class: 'k' }, '触发 '),
+        w.trigger.schedule ? '定时 ' + w.trigger.schedule.expr : '手动'),
+      h('span', null, h('span', { class: 'k' }, '阶段 '), h('b', null, w.stages.length)),
+      last ? h('span', null, h('span', { class: 'k' }, '最近 '), badge(last.status),
+        h('span', { class: 'k' }, ' ' + last.startedAt.slice(5))) : h('span', null, h('span', { class: 'k' }, '还没跑过')),
+      passRate !== null ? h('span', null, h('span', { class: 'k' }, '通过率 '), h('b', null, passRate + '%')) : null
+    ),
+    h('div', { class: 'c-actions' },
+      h('button', { class: 'btn', onclick: () => openEdit(w.id) }, '编辑'),
+      h('button', { class: 'btn', onclick: () => toast('原型：已启动一次运行') }, '运行一次'),
+      h('button', { class: 'btn icon', title: '更多',
+        onclick: () => toast('原型：复制 / 导出 JSON / 暂停 / 删除') }, '⋯')
+    )
+  );
+}
+
+/* =========================================================
+   视图 2：编辑页（四 tab）
+   ========================================================= */
+function openEdit(id) {
+  state.wfId = id;
+  state.wf = clone(wfById(id));
+  state.tab = 'base';
+  state.errors = [];
+  state.dirty = false;
+  state.open = {};
+  state.view = 'edit';
+  render();
+}
+
+function viewEdit() {
+  const w = state.wf;
+  const wrap = h('div', { class: 'view' });
+
+  wrap.appendChild(h('div', { class: 'edit-head' },
+    h('button', { class: 'back', onclick: () => { state.view = 'list'; render(); } }, '‹'),
+    h('h1', null, w.name || '未命名工作流'),
+    h('span', { class: 'c-badge', 'data-s': w.status }, w.status === 'enabled' ? '启用' : '暂停'),
+    h('span', { class: 'saved' }, 'v' + w.version),
+    h('div', { class: 'right' },
+      h('span', { class: 'saved' }, state.dirty ? '有未保存的改动' : '已保存'),
+      h('button', { class: 'btn', onclick: () => { state.view = 'list'; render(); } }, '取消'),
+      h('button', { class: 'btn light', onclick: save }, '保存')
+    )
+  ));
+
+  // tabs
+  const tabs = [
+    { k: 'base',    label: '基础与触发' },
+    { k: 'stages',  label: '阶段', count: w.stages.length },
+    { k: 'deliver', label: '验收与交付' },
+    { k: 'runs',    label: '运行记录', count: (RUNS[w.id] || []).length }
+  ];
+  const errTabs = [...new Set(state.errors.map(e => e.tab))];
+  const tabBar = h('div', { class: 'tabs' });
+  tabs.forEach(t => tabBar.appendChild(h('button', {
+    'data-on': state.tab === t.k, 'data-err': errTabs.includes(t.k),
+    onclick: () => { state.tab = t.k; render(); }
+  }, t.label, t.count ? h('span', { class: 'cnt' }, t.count) : null, h('span', { class: 'dot' }))));
+  wrap.appendChild(tabBar);
+
+  // 校验横幅
+  wrap.appendChild(h('div', { class: 'banner', 'data-on': state.errors.length > 0 },
+    h('div', null,
+      h('b', null, '保存前有 ' + state.errors.length + ' 处需要处理'),
+      h('ul', null, ...state.errors.map(e => h('li', null, e.msg)))
+    ),
+    h('button', { class: 'x', onclick: () => { state.errors = []; render(); } }, '×')
+  ));
+
+  const pane = h('div', { class: 'pane' });
+  if (state.tab === 'base') pane.appendChild(paneBase(w));
+  else if (state.tab === 'stages') pane.appendChild(paneStages(w));
+  else if (state.tab === 'deliver') pane.appendChild(paneDeliver(w));
+  else pane.appendChild(paneRuns(w));
+  wrap.appendChild(pane);
+
+  return wrap;
+}
+
+function paneBase(w) {
+  const frag = document.createDocumentFragment();
+
+  frag.appendChild(h('div', { class: 'pane-lead' },
+    '工作流只定义「谁在什么时候、拿什么输入、按什么判据过关」。身份、模型、技能与权限都留在智能体上，这里只引用。'));
+
+  // 基本信息
+  frag.appendChild(h('div', { class: 'panel' },
+    h('h3', null, '基本信息'),
+    h('div', { class: 'ph' }, '名称会显示在列表卡片与运行记录里。'),
+    h('div', { class: 'field' },
+      h('div', { class: 'label' }, '名称', h('span', { class: 'req' }, '*')),
+      h('input', { class: 'text', value: w.name, placeholder: '例如：安全日报',
+        'data-invalid': state.errors.some(e => e.field === 'name') ? 'true' : null,
+        oninput: e => { w.name = e.target.value; state.dirty = true; } })
+    ),
+    h('div', { class: 'field' },
+      h('div', { class: 'label' }, '描述'),
+      h('textarea', { class: 'text', placeholder: '这条工作流交付什么',
+        oninput: e => { w.desc = e.target.value; state.dirty = true; } }, w.desc)
+    ),
+    h('div', { class: 'switch-row' },
+      h('button', { class: 'switch', role: 'switch', 'aria-checked': String(w.status === 'enabled'),
+        onclick: e => { w.status = w.status === 'enabled' ? 'paused' : 'enabled'; e.target.setAttribute('aria-checked', String(w.status === 'enabled')); state.dirty = true; } }),
+      h('div', { class: 'txt' },
+        h('div', { class: 'n' }, '启用这条工作流'),
+        h('div', { class: 'h' }, '暂停后定时触发不再调度，手动运行仍可用。'))
+    )
+  ));
+
+  // 运行参数
+  const fieldsBox = h('div', null);
+  w.input.fields.forEach((f, i) => fieldsBox.appendChild(h('div', { class: 'gate-item', 'data-k': 'check' },
+    h('div', { class: 'gi-ico', html: '⌗' }),
+    h('div', { class: 'gi-txt' },
+      h('div', null, f.key, f.required ? h('span', { class: 'req' }, ' *') : null),
+      h('div', { class: 'd' }, f.type + ' · 默认 ' + (f.def || '空'))
+    ),
+    !f.required ? h('button', { class: 'rm', title: '移除', onclick: () => { w.input.fields.splice(i, 1); state.dirty = true; render(); } }, '×') : null
+  )));
+
+  frag.appendChild(h('div', { class: 'panel' },
+    h('div', { class: 'hd-row' },
+      h('div', { class: 'grow' },
+        h('h3', null, '运行参数'),
+        h('div', { class: 'ph', style: 'margin-bottom:0' }, '每次运行时由触发载荷或人工填写，阶段里用 {{input.key}} 引用。')),
+      h('button', { class: 'btn tiny', onclick: () => { w.input.fields.push({ key: 'param' + (w.input.fields.length + 1), type: 'string', required: false, def: '' }); state.dirty = true; render(); } }, '＋ 添加参数')
+    ),
+    fieldsBox
+  ));
+
+  // 触发
+  frag.appendChild(h('div', { class: 'panel' },
+    h('h3', null, '触发方式'),
+    h('div', { class: 'ph' }, '至少选一种。定时触发复用 harness 的定时能力，投递到新会话后由工作流接管。'),
+    h('div', { class: 'switch-row' },
+      h('button', { class: 'switch', role: 'switch', 'aria-checked': String(!!w.trigger.manual),
+        onclick: e => { w.trigger.manual = !w.trigger.manual; e.target.setAttribute('aria-checked', String(!!w.trigger.manual)); state.dirty = true; } }),
+      h('div', { class: 'txt' },
+        h('div', { class: 'n' }, '手动运行'),
+        h('div', { class: 'h' }, '列表卡片与编辑页的「运行一次」。'))
+    ),
+    h('div', { class: 'switch-row' },
+      h('button', { class: 'switch', role: 'switch', 'aria-checked': String(!!w.trigger.schedule),
+        onclick: e => {
+          w.trigger.schedule = w.trigger.schedule ? null : { kind: 'cron', expr: '0 8 * * *', tz: 'Asia/Shanghai' };
+          e.target.setAttribute('aria-checked', String(!!w.trigger.schedule)); state.dirty = true; render();
+        } }),
+      h('div', { class: 'txt' },
+        h('div', { class: 'n' }, '定时触发'),
+        h('div', { class: 'h' }, 'cron 表达式，时区默认 Asia/Shanghai。'))
+    ),
+    w.trigger.schedule ? h('div', { class: 'inline' },
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, 'cron 表达式'),
+        h('input', { class: 'text mono', value: w.trigger.schedule.expr,
+          oninput: e => { w.trigger.schedule.expr = e.target.value; state.dirty = true; } }),
+        h('div', { class: 'tip' }, '例：', h('b', null, '0 8 * * *'), ' 每天 08:00；', h('b', null, '0 18 * * 5'), ' 每周五 18:00。')
+      ),
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '时区'),
+        h('input', { class: 'text', value: w.trigger.schedule.tz,
+          oninput: e => { w.trigger.schedule.tz = e.target.value; state.dirty = true; } }),
+        h('div', { class: 'tip' }, '上一次还没跑完时，新触发进入排队，不并行。')
+      )
+    ) : h('div', { class: 'tip' }, '事件触发（文件落地 / Webhook）在 P1 接入，当前原型未开放。')
+  ));
+
+  return frag;
+}
+
+function paneStages(w) {
+  const frag = document.createDocumentFragment();
+  const totalGate = w.stages.reduce((n, s) => n + (s.gate.require || []).length, 0);
+
+  frag.appendChild(h('div', { class: 'stage-head' },
+    h('div', { class: 'grow' },
+      h('h3', null, '阶段编排'),
+      h('div', { class: 'sum' }, w.stages.length + ' 个阶段 · ' + totalGate + ' 条门禁 · 顺序执行（P0 不支持并行）')),
+    h('button', { class: 'btn tiny', onclick: () => {
+      const n = w.stages.length + 1;
+      w.stages.push({ id: 'stage' + n, name: '阶段 ' + n, agent: '', mode: 'single', instruction: '',
+        inputs: [], outputs: [], gate: { require: [], approval: 'none', onFail: 'retry' },
+        budget: { maxAttempts: 2, maxMinutes: 10, maxTurns: 12 } });
+      state.open['stage' + n] = true; state.dirty = true; render();
+    } }, '＋ 添加阶段')
+  ));
+
+  const rail = h('div', { class: 'rail' });
+  w.stages.forEach((s, i) => rail.appendChild(stageCard(w, s, i)));
+  frag.appendChild(rail);
+
+  frag.appendChild(h('div', { class: 'panel dashed', style: 'margin-top:6px' },
+    h('h3', null, '为什么没有画布'),
+    h('div', { class: 'ph', style: 'margin-bottom:6px' },
+      '节点图适合集成编排（几百个 SaaS 连接器），代价是每个节点都要定义输入输出与变量引用。这里的节点是已经配好的智能体，配置面必须小，判据必须硬。'),
+    h('div', { class: 'tip' }, '阶段之间只通过具名产物与 {{stages.x.y}} 变量传递，不共享对话上下文——上下文会被压缩，链越长越不可靠。')
+  ));
+
+  return frag;
+}
+
+function stageCard(w, s, i) {
+  const open = !!state.open[s.id];
+  const gate = s.gate || baseGate();
+  const reqs = gate.require || [];
+  const ag = agentOf(s.agent);
+
+  const tags = h('div', { class: 'stage-tags' },
+    h('span', { class: 'gtag', 'data-k': gate.approval === 'human' ? 'human' : '' }, gateSummary(gate)),
+    h('span', { class: 'gtag' }, '重试 ' + (s.budget ? s.budget.maxAttempts : 2)),
+    h('span', { class: 'gtag' }, (s.budget ? s.budget.maxMinutes : 10) + ' 分钟')
+  );
+
+  const bar = h('div', { class: 'stage-bar', style: 'cursor:pointer',
+    onclick: () => { state.open[s.id] = !open; render(); } },
+    h('div', { class: 'stage-no' }, String(i + 1)),
+    h('div', { class: 'stage-mid' },
+      h('div', { class: 'stage-nm' }, s.name || '未命名阶段',
+        h('span', { class: 'ag' }, s.agent ? ag.name : '未选执行者')),
+      h('div', { class: 'stage-sub' }, s.instruction || '还没有写指令')
+    ),
+    tags,
+    h('div', { class: 'stage-tools' },
+      h('button', { class: 'icobtn', title: '上移', disabled: i === 0,
+        onclick: e => { e.stopPropagation(); const a = w.stages; [a[i - 1], a[i]] = [a[i], a[i - 1]]; state.dirty = true; render(); } }, '↑'),
+      h('button', { class: 'icobtn', title: '下移', disabled: i === w.stages.length - 1,
+        onclick: e => { e.stopPropagation(); const a = w.stages; [a[i + 1], a[i]] = [a[i], a[i + 1]]; state.dirty = true; render(); } }, '↓'),
+      h('button', { class: 'icobtn', title: open ? '收起' : '展开' }, open ? '▾' : '▸')
+    )
+  );
+
+  const node = h('div', { class: 'stage', 'data-open': String(open) }, bar);
+
+  if (open) {
+    const body = h('div', { class: 'stage-body' });
+
+    body.appendChild(h('div', { class: 'inline' },
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '阶段名称', h('span', { class: 'req' }, '*')),
+        h('input', { class: 'text', value: s.name,
+          'data-invalid': state.errors.some(e => e.field === 'stage.name.' + s.id) ? 'true' : null,
+          oninput: e => { s.name = e.target.value; state.dirty = true; } })
+      ),
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '执行者', h('span', { class: 'req' }, '*'),
+          h('button', { class: 'lnk', onclick: () => toast('原型：跳转到智能体插件新建') }, '去智能体里配')),
+        h('select', { class: 'text',
+          'data-invalid': state.errors.some(e => e.field === 'stage.agent.' + s.id) ? 'true' : null,
+          onchange: e => { s.agent = e.target.value; state.dirty = true; render(); } },
+          h('option', { value: '', selected: !s.agent }, '请选择智能体'),
+          ...AGENTS.map(a => h('option', { value: a.id, selected: s.agent === a.id }, a.name + ' · ' + a.role))
+        ),
+        h('div', { class: 'tip' }, '引用智能体，不复制它。身份、模型、技能与权限都在智能体维护。')
+      )
+    ));
+
+    body.appendChild(h('div', { class: 'field' },
+      h('div', { class: 'label' }, '阶段指令'),
+      h('textarea', { class: 'text mono', placeholder: '写给这一阶段智能体的指令，可用 {{input.x}} / {{stages.y.z}} 引用变量',
+        oninput: e => { s.instruction = e.target.value; state.dirty = true; } }, s.instruction)
+    ));
+
+    body.appendChild(h('div', { class: 'inline' },
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '执行模式'),
+        h('select', { class: 'text', onchange: e => { s.mode = e.target.value; state.dirty = true; } },
+          ...Object.keys(MODE_CN).map(k => h('option', { value: k, selected: s.mode === k }, MODE_CN[k] + (k === 'single' ? '' : '（P1）')))
+        )
+      ),
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '输入映射'),
+        h('input', { class: 'text mono', value: (s.inputs || []).join(', '), placeholder: 'trigger.payload, stages.collect.raw',
+          oninput: e => { s.inputs = e.target.value.split(',').map(t => t.trim()).filter(Boolean); state.dirty = true; } }),
+        h('div', { class: 'tip' }, '默认继承上游阶段的具名输出。')
+      )
+    ));
+
+    // 门禁
+    const gateBox = h('div', null);
+    reqs.forEach((r, ri) => gateBox.appendChild(gateRow(w, s, r, ri)));
+
+    body.appendChild(h('div', { class: 'field' },
+      h('div', { class: 'label' }, '门禁 · 准出判据', h('span', { class: 'req' }, '*'),
+        h('button', { class: 'lnk', onclick: () => toast('原型：打开检查器库（frontmatter / 小节数 / 引用数 / JSON schema / git 提交）') }, '检查器库')),
+      gateBox,
+      reqs.length === 0 ? h('div', { class: 'tip' }, '没有门禁的阶段等于「跑完就算过」，不建议。') : null,
+      h('div', { class: 'chips add-gate' },
+        h('button', { class: 'chip', onclick: () => { reqs.push({ kind: 'file', path: 'out/{{date}}.md', minBytes: 1000 }); s.gate.require = reqs; state.dirty = true; render(); } }, '＋ 文件要求'),
+        h('button', { class: 'chip', onclick: () => { reqs.push({ kind: 'check', id: 'min-sections', args: '4' }); s.gate.require = reqs; state.dirty = true; render(); } }, '＋ 结构检查'),
+        h('button', { class: 'chip', onclick: () => { reqs.push({ kind: 'agent', id: 'review', args: '质量口径' }); s.gate.require = reqs; state.dirty = true; render(); } }, '＋ 评审智能体')
+      ),
+      h('div', { class: 'tip' }, '判定顺序从便宜到贵：结构检查 0 成本 → 评审智能体花一次调用 → 人工签字。任一不过即停在当前段。')
+    ));
+
+    body.appendChild(h('div', { class: 'inline-3' },
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '人工签字'),
+        h('select', { class: 'text', onchange: e => { s.gate.approval = e.target.value; state.dirty = true; render(); } },
+          ...Object.keys(APPROVAL_CN).map(k => h('option', { value: k, selected: gate.approval === k }, APPROVAL_CN[k])))
+      ),
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '失败策略'),
+        h('select', { class: 'text', onchange: e => { s.gate.onFail = e.target.value; state.dirty = true; render(); } },
+          ...Object.keys(ONFAIL_CN).map(k => h('option', { value: k, selected: gate.onFail === k }, ONFAIL_CN[k])))
+      ),
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '最多尝试'),
+        h('input', { class: 'text', type: 'number', min: '1', max: '5', value: s.budget ? s.budget.maxAttempts : 2,
+          oninput: e => { s.budget.maxAttempts = Number(e.target.value); state.dirty = true; } })
+      )
+    ));
+
+    body.appendChild(h('div', { class: 'inline' },
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '时间上限（分钟）'),
+        h('input', { class: 'text', type: 'number', min: '1', value: s.budget ? s.budget.maxMinutes : 10,
+          oninput: e => { s.budget.maxMinutes = Number(e.target.value); state.dirty = true; } })
+      ),
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '轮次上限'),
+        h('input', { class: 'text', type: 'number', min: '1', value: s.budget ? s.budget.maxTurns : 12,
+          oninput: e => { s.budget.maxTurns = Number(e.target.value); state.dirty = true; } }),
+        h('div', { class: 'tip' }, '预算触顶按失败策略处理，不是提示词里的「请注意」。')
+      )
+    ));
+
+    body.appendChild(h('div', { class: 'del-zone' },
+      h('span', { class: 'tip', style: 'margin:0' }, '删除阶段不会删除已产生的运行记录'),
+      h('button', { class: 'btn tiny', onclick: () => {
+        if (w.stages.length <= 1) { toast('至少保留一个阶段'); return; }
+        w.stages.splice(i, 1); state.dirty = true; render();
+      } }, '删除这个阶段')
+    ));
+
+    node.appendChild(body);
+  }
+  return node;
+}
+
+function gateRow(w, s, r, ri) {
+  const meta = r.kind === 'file'
+    ? { ico: '▤', main: '产物文件存在', d: r.path + ' ≥ ' + r.minBytes + ' 字节' }
+    : r.kind === 'check'
+      ? { ico: '✓', main: '结构检查 · ' + r.id, d: '参数 ' + (r.args || '—') }
+      : { ico: '◎', main: '评审智能体判定', d: (r.id || 'review') + ' · ' + (r.args || '') };
+
+  return h('div', { class: 'gate-item', 'data-k': r.kind },
+    h('div', { class: 'gi-ico' }, meta.ico),
+    h('div', { class: 'gi-txt' }, h('div', null, meta.main), h('div', { class: 'd' }, meta.d)),
+    h('button', { class: 'rm', title: '移除这条要求', onclick: () => {
+      s.gate.require.splice(ri, 1); state.dirty = true; render();
+    } }, '×')
+  );
+}
+
+function paneDeliver(w) {
+  const frag = document.createDocumentFragment();
+  frag.appendChild(h('div', { class: 'pane-lead' },
+    '阶段门禁判的是「这一段做完了没」，验收判的是「整条链交付了没」。两者都要有。'));
+
+  const accBox = h('div', null);
+  w.acceptance.require.forEach((a, i) => accBox.appendChild(h('div', { class: 'gate-item', 'data-k': 'approval' },
+    h('div', { class: 'gi-ico' }, '◉'),
+    h('div', { class: 'gi-txt' }, h('div', null, a.split(':')[0] === 'deliverable' ? '必须产出交付物' : '自定义要求'),
+      h('div', { class: 'd' }, a)),
+    h('button', { class: 'rm', onclick: () => { w.acceptance.require.splice(i, 1); state.dirty = true; render(); } }, '×')
+  )));
+
+  frag.appendChild(h('div', { class: 'panel' },
+    h('div', { class: 'hd-row' },
+      h('div', { class: 'grow' },
+        h('h3', null, '全局验收'),
+        h('div', { class: 'ph', style: 'margin-bottom:0' }, '所有阶段 passed 之后才检查；不过则整条 Run 记为 failed。')),
+      h('button', { class: 'btn tiny', onclick: () => {
+        w.acceptance.require.push('deliverable: out/{{date}}.md'); state.dirty = true; render();
+      } }, '＋ 添加要求')
+    ),
+    accBox
+  ));
+
+  frag.appendChild(h('div', { class: 'panel' },
+    h('h3', null, '签发'),
+    h('div', { class: 'ph' }, '开启后，即使门禁全过，也要人点「通过」才归档。'),
+    h('div', { class: 'switch-row' },
+      h('button', { class: 'switch', role: 'switch', 'aria-checked': String(w.acceptance.approval),
+        onclick: e => { w.acceptance.approval = !w.acceptance.approval; e.target.setAttribute('aria-checked', String(w.acceptance.approval)); state.dirty = true; } }),
+      h('div', { class: 'txt' },
+        h('div', { class: 'n' }, '全局验收需要人工签字'),
+        h('div', { class: 'h' }, 'Run 会停在「待人签」，可以隔天再放行。'))
+    )
+  ));
+
+  frag.appendChild(h('div', { class: 'panel' },
+    h('h3', null, '通知'),
+    h('div', { class: 'ph' }, '结果投递到哪个会话。'),
+    h('div', { class: 'field', style: 'margin-bottom:0' },
+      h('select', { class: 'text', onchange: e => { w.notify = e.target.value; state.dirty = true; } },
+        h('option', { value: 'session', selected: w.notify === 'session' }, '当前会话（默认）'),
+        h('option', { value: 'newSession', selected: w.notify === 'newSession' }, '新建会话'),
+        h('option', { value: 'none', selected: w.notify === 'none' }, '不通知')
+      )
+    )
+  ));
+
+  frag.appendChild(h('div', { class: 'panel' },
+    h('h3', null, '产物归档'),
+    h('div', { class: 'ph' }, '不配 git 时，产物只留在本地运行目录，别的机器看不到。'),
+    h('div', { class: 'switch-row' },
+      h('button', { class: 'switch', role: 'switch', 'aria-checked': String(w.git.enabled),
+        onclick: e => { w.git.enabled = !w.git.enabled; e.target.setAttribute('aria-checked', String(w.git.enabled)); state.dirty = true; render(); } }),
+      h('div', { class: 'txt' },
+        h('div', { class: 'n' }, '通过后提交到 git'),
+        h('div', { class: 'h' }, '每个阶段结束时提交其声明路径。'))
+    ),
+    w.git.enabled ? h('div', null,
+      h('div', { class: 'field' },
+        h('div', { class: 'label' }, '仓库地址', h('span', { class: 'req' }, '*')),
+        h('input', { class: 'text mono', value: w.git.repo, placeholder: 'git@github.com:org/repo.git',
+          'data-invalid': state.errors.some(e => e.field === 'git.repo') ? 'true' : null,
+          oninput: e => { w.git.repo = e.target.value; state.dirty = true; } })
+      ),
+      h('div', { class: 'inline' },
+        h('div', { class: 'field' },
+          h('div', { class: 'label' }, '分支'),
+          h('input', { class: 'text', value: w.git.branch, oninput: e => { w.git.branch = e.target.value; state.dirty = true; } })
+        ),
+        h('div', { class: 'field' },
+          h('div', { class: 'label' }, '归档路径'),
+          h('input', { class: 'text mono', value: w.git.path, placeholder: 'daily/',
+            oninput: e => { w.git.path = e.target.value; state.dirty = true; } })
+        )
+      )
+    ) : null
+  ));
+
+  return frag;
+}
+
+function paneRuns(w) {
+  const frag = document.createDocumentFragment();
+  const runs = RUNS[w.id] || [];
+
+  frag.appendChild(h('div', { class: 'pane-lead' },
+    '每条 Run 是一个落盘对象：阶段状态机、产物、门禁判定明细都在里面。失败重跑只重跑失败段。'));
+
+  if (!runs.length) {
+    frag.appendChild(h('div', { class: 'empty' }, '还没有运行记录'));
+    return frag;
+  }
+
+  runs.forEach(r => {
+    const dots = h('div', { class: 'stage-dots' });
+    r.stages.forEach(s => dots.appendChild(h('span', { class: 'sd', 'data-s': s.status, title: s.id })));
+
+    frag.appendChild(h('div', { class: 'run-row', style: 'cursor:pointer',
+      onclick: () => { state.runId = r.id; state.view = 'run'; render(); } },
+      h('div', { class: 'run-when' }, r.startedAt),
+      h('div', { class: 'run-trig' }, r.trigger),
+      badge(r.status),
+      h('div', { class: 'run-mid' }, dots),
+      h('div', { class: 'run-dur' }, r.dur),
+      h('div', { class: 'run-go' }, '›')
+    ));
+  });
+
+  frag.appendChild(h('div', { class: 'tip', style: 'margin-top:10px' },
+    'Run 默认保留最近 200 条 / 30 天；已归档到 git 的产物不随记录清理。'));
+  return frag;
+}
+
+/* =========================================================
+   视图 3：运行详情（时间线）
+   ========================================================= */
+function viewRun() {
+  const w = wfById(state.wfId);
+  const run = (RUNS[state.wfId] || []).find(r => r.id === state.runId);
+  const wrap = h('div', { class: 'view' });
+
+  if (!run) return viewList();
+
+  wrap.appendChild(h('div', { class: 'edit-head' },
+    h('button', { class: 'back', onclick: () => { state.view = 'edit'; state.tab = 'runs'; render(); } }, '‹'),
+    h('h1', null, w.name + ' · 一次运行'),
+    h('div', { class: 'right' }, badge(run.status),
+      run.status === 'failed' ? h('button', { class: 'btn', onclick: () => toast('原型：从失败阶段重跑（已 passed 的阶段直接复用产物）') }, '从失败阶段重跑') : null,
+      run.status === 'waiting' ? h('button', { class: 'btn light', onclick: () => toast('原型：已签字放行，Run 继续') }, '通过并继续') : null,
+      run.status === 'waiting' ? h('button', { class: 'btn', onclick: () => toast('原型：打回并附意见，回到复核阶段') }, '打回') : null
+    )
+  ));
+
+  wrap.appendChild(h('div', { class: 'run-kv' },
+    h('span', null, 'Run ', h('code', null, run.id)),
+    h('span', null, '工作流版本 ', h('b', null, 'v' + run.ver)),
+    h('span', null, '触发 ', h('b', null, run.trigger)),
+    h('span', null, '开始 ', h('b', null, run.startedAt)),
+    h('span', null, '耗时 ', h('b', null, run.dur)),
+    h('span', null, '产物目录 ', h('code', null, 'runs/' + run.id + '/'))
+  ));
+
+  const tl = h('div', { class: 'tl' });
+  run.stages.forEach((st, i) => tl.appendChild(tlNode(w, run, st, i)));
+  wrap.appendChild(tl);
+
+  // 底部小结
+  const passedN = run.stages.filter(s => s.status === 'passed').length;
+  wrap.appendChild(h('div', { class: 'panel', style: 'margin-top:20px' },
+    h('h3', null, '这次运行的判据小结'),
+    h('div', { class: 'ph', style: 'margin-bottom:8px' },
+      passedN + ' / ' + run.stages.length + ' 个阶段通过' +
+      (run.status === 'failed' ? ' · 卡在 ' + (run.stages.find(s => s.status === 'failed') || {}).id + '，下游已跳过' : '') +
+      (run.status === 'waiting' ? ' · 当前停在人工签字' : '')),
+    h('div', { class: 'tip' },
+      '门禁全部是机器可判的：结构检查不花 token，评审智能体只判质量，人只在需要判断口径时介入。')
+  ));
+
+  return wrap;
+}
+
+function tlNode(w, run, st, i) {
+  const stageDef = w.stages.find(s => s.id === st.id) || { name: st.id, agent: st.agent };
+  const node = h('div', { class: 'tl-node', 'data-s': st.status },
+    h('div', { class: 'dotx' }),
+    h('div', { class: 'tl-card' },
+      h('div', { class: 'tl-bar' },
+        h('div', null,
+          h('div', { class: 'nm' }, (i + 1) + '. ' + stageDef.name),
+          h('div', { class: 'ag' }, '执行者 ' + agentOf(stageDef.agent).name + ' · 尝试 ' + st.attempt + ' 次')
+        ),
+        h('div', { class: 'grow' }),
+        st.attempt > 1 ? h('span', { class: 'gtag', 'data-k': 'human' }, '重试过') : null,
+        h('span', { class: 'tm' }, st.dur),
+        stageBadge(st.status)
+      )
+    )
+  );
+
+  const hasBody = (st.checks && st.checks.length) || (st.arts && st.arts.length) || st.note || st.approval || st.status === 'waiting';
+  if (!hasBody) return node;
+
+  const body = h('div', { class: 'tl-body' });
+
+  if (st.note) {
+    body.appendChild(h('div', { class: 'tip', style: 'margin:0 0 8px;color:#f0c274' }, st.note));
+  }
+
+  (st.checks || []).forEach(c => {
+    body.appendChild(h('div', { class: 'chk', 'data-ok': String(c.ok) },
+      h('span', { class: 'ck' }, c.ok ? '✓' : '✕'),
+      h('div', null, h('div', null, c.id), h('div', { class: 'cd' }, c.d))
+    ));
+  });
+
+  if (st.approval) {
+    body.appendChild(h('div', { class: 'chk', 'data-ok': st.status === 'passed' ? 'true' : (st.status === 'waiting' ? 'wait' : 'false') },
+      h('span', { class: 'ck' }, st.status === 'passed' ? '✓' : (st.status === 'waiting' ? '◷' : '✕')),
+      h('div', null, h('div', null, '人工签字'), h('div', { class: 'cd' }, st.approval))
+    ));
+  }
+
+  if (st.arts && st.arts.length) {
+    const arts = h('div', { class: 'tl-arts' });
+    st.arts.forEach(a => arts.appendChild(h('span', { class: 'art' }, a)));
+    body.appendChild(arts);
+  }
+
+  if (st.status === 'waiting') {
+    body.appendChild(h('div', { class: 'tl-acts' },
+      h('button', { class: 'btn tiny light', onclick: () => toast('原型：已签字放行') }, '通过'),
+      h('button', { class: 'btn tiny', onclick: () => toast('原型：打回并附意见') }, '打回并附意见'),
+      h('button', { class: 'btn tiny ghost', onclick: () => toast('原型：中止整条 Run') }, '中止整条')
+    ));
+  }
+  if (st.status === 'failed') {
+    body.appendChild(h('div', { class: 'tl-acts' },
+      h('button', { class: 'btn tiny', onclick: () => toast('原型：带 fixHints 重跑这一段') }, '带意见重跑'),
+      h('button', { class: 'btn tiny', onclick: () => toast('原型：跳过继续（记为降级）') }, '跳过继续'),
+      h('button', { class: 'btn tiny ghost', onclick: () => toast('原型：中止整条 Run') }, '中止整条')
+    ));
+  }
+
+  node.lastChild.appendChild(body);
+  return node;
+}
+
+/* =========================================================
+   保存校验 + 路由
+   ========================================================= */
+function save() {
+  const w = state.wf;
+  const errs = [];
+  if (!w.name.trim()) errs.push({ tab: 'base', field: 'name', msg: '名称不能为空' });
+  if (!w.trigger.manual && !w.trigger.schedule) errs.push({ tab: 'base', msg: '至少要选一种触发方式（手动或定时）' });
+  if (!w.stages.length) errs.push({ tab: 'stages', msg: '至少需要一个阶段' });
+  const ids = new Set();
+  w.stages.forEach((s, i) => {
+    const label = '第 ' + (i + 1) + ' 个阶段';
+    if (!s.name.trim()) errs.push({ tab: 'stages', field: 'stage.name.' + s.id, msg: label + '：名称不能为空' });
+    if (!s.agent) errs.push({ tab: 'stages', field: 'stage.agent.' + s.id, msg: label + '：必须选执行者' });
+    if (ids.has(s.id)) errs.push({ tab: 'stages', msg: label + '：阶段 id 重复（' + s.id + '）' });
+    ids.add(s.id);
+    if (!(s.gate.require || []).length && s.gate.approval === 'none')
+      errs.push({ tab: 'stages', msg: label + '：门禁为空，跑完就算过——至少加一条要求或开人工签字' });
+  });
+  if (!w.acceptance.require.length) errs.push({ tab: 'deliver', msg: '验收要求为空，或显式声明「不校验」' });
+  if (w.git.enabled && !w.git.repo.trim()) errs.push({ tab: 'deliver', field: 'git.repo', msg: '已开启 git 归档，仓库地址必填' });
+
+  state.errors = errs;
+  if (errs.length) {
+    state.tab = errs[0].tab;
+    render();
+    toast('保存被拦下：' + errs.length + ' 处需要处理');
+    return;
+  }
+  // 通过：写回（原型只更新内存与版本号）
+  const target = wfById(w.id);
+  Object.assign(target, clone(w));
+  target.version = target.version + 1;
+  state.wf.version = target.version;
+  state.dirty = false;
+  render();
+  toast('已保存 · 版本升到 v' + target.version);
+}
+
+function render() {
+  $app.innerHTML = '';
+  if (state.view === 'list') $app.appendChild(viewList());
+  else if (state.view === 'edit') $app.appendChild(viewEdit());
+  else $app.appendChild(viewRun());
+  window.scrollTo({ top: 0 });
+}
+
+render();
+</script>
+</body>
+</html>
