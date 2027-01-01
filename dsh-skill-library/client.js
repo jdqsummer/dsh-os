@@ -16,9 +16,10 @@ window.__ModuleLoader__.load({
     const DICT = {
       zh: {
         'page.title': '能力资产',
-        'page.hint': '技能与 MCP 都从这里进：技能引用即可，MCP 连接一处登记、处处可用。',
+        'page.hint': '技能、MCP 与插件都是能力资产：技能引用即可，MCP 一处登记处处可用，插件负责把这两类能力带进来。',
         'tab.skills': '技能',
         'tab.mcp': 'MCP',
+        'tab.plugins': '插件',
         'common.refresh': '刷新',
         'common.import': '导入技能',
         'common.create': '创建技能',
@@ -34,33 +35,37 @@ window.__ModuleLoader__.load({
         'common.optional': '可选',
         'filter.all': '全部',
         'filter.platform': '自定义技能',
-        'filter.builtin': '原生技能',
+        'filter.builtin': '内置技能',
         'filter.statusAll': '全部状态',
         'filter.statusDraft': '草稿',
         'filter.statusPublished': '已发布',
         'search.ph': '搜索技能名称或描述',
         'view.card': '卡片视图',
         'view.list': '列表视图',
-        'list.empty': '技能库还没有技能',
+        'list.empty': '还没有技能',
         'list.emptyHint': '把技能放在 {dir}（<name>/SKILL.md），或点「创建技能」。',
         'list.filtered': '没有符合条件的技能',
         'list.filteredHint': '换个关键词，或把筛选调回「全部」。',
-        'list.failed': '技能库读取失败',
-        'badge.builtin': '原生技能',
+        'list.failed': '技能读取失败',
+        'badge.builtin': '内置技能',
         'badge.platform': '自定义技能',
         'badge.readonly': '只读',
         'badge.draft': '草稿',
         'badge.published': '已发布',
         'stat.all': '{n} 个技能',
-        'stat.builtin': '原生 {n}',
+        'stat.builtin': '内置 {n}',
         'stat.platform': '自定义 {n}',
-        'stat.plugin': '插件注册 {n}',
         'stat.mcp': 'MCP {n}',
-        'stat.mcpSplit': '自定义 {custom} · 内置 {builtin}',
-        'connector.title': '插件注册技能',
-        'connector.desc': '已就绪 {n} 个：{names}。这些技能由插件在运行时注册，文件不在自定义目录里，也不会被复制进技能集；飞书、钉钉、企业微信、腾讯会议这类连接器的入口技能属于这一类。',
-        'connector.empty': '当前没有插件注册的技能。装好飞书、钉钉、企业微信、腾讯会议这类连接器后，它们的入口技能会在这里列出；安装、授权与卸载都在插件页。',
-        'connector.action': '去插件页',
+        'stat.mcpCustom': '自定义 MCP {n}',
+        'plugins.title': '插件',
+        'plugins.cardTitle': '技能与 MCP 都由插件带进来',
+        'plugins.cardDesc': '插件是这两类能力资产的来源：装一个连接器，它就带来自己的技能或 MCP 服务。安装、授权、启停、卸载都在插件页完成，这里只做引用与登记，不重复实现一遍安装。',
+        'plugins.cardAction': '去插件页配置',
+        'plugins.note': '已就绪的内置 MCP 会出现在「MCP」页可引用；连接器带来的入口技能随 CLI 生效，直接就能在对话里用。',
+        'plugins.stepTitle': '在插件页要做的三件事',
+        'plugins.step1': '安装：连接器分两路——Notion、Linear、腾讯文档走 MCP（OAuth），飞书、钉钉、企业微信、腾讯会议走官方 CLI。',
+        'plugins.step2': '授权：OAuth 连接器完成一次授权码登录；CLI 连接器装好官方命令行并登录账号。',
+        'plugins.step3': '回到这里：MCP 页能看到它登记的服务，智能体就能引用；插件卸载后这些能力一并消失。',
         'origin.user': '自定义目录',
         'origin.filesystem': '内置',
         'origin.office': 'Office 插件',
@@ -68,7 +73,7 @@ window.__ModuleLoader__.load({
         'card.agents': '被 {n} 个智能体引用',
         'card.resources': '{n} 个资源文件',
         'foot.dir': '自定义技能目录：{dir}',
-        'foot.builtin': '原生目录 {n} 个',
+        'foot.builtin': '内置目录 {n} 个',
         'field.name': '名称',
         'field.namePh': '例如 ips-rule-review',
         'field.nameHint': '小写字母、数字和单个短横线，例如 ips-rule-review；保存后名称固定。',
@@ -97,7 +102,7 @@ window.__ModuleLoader__.load({
         'edit.publish': '发布新版本',
         'edit.dirty': '有未保存的修改',
         'edit.deleteConfirm': '删除技能 {name}？技能包目录会被整个移除，无法恢复。',
-        'edit.readonlyHint': '原生技能随安装包提供，只读；要改就先复制到自定义目录。',
+        'edit.readonlyHint': '内置技能随安装包提供，只读；要改就先复制到自定义目录。',
         'files.empty': '还没有资源文件。',
         'files.add': '新增文件',
         'files.pathPh': 'references/rule-spec.md',
@@ -118,17 +123,8 @@ window.__ModuleLoader__.load({
         'mcp.empty': '还没有 MCP 服务器',
         'mcp.emptyHint': '点「新增服务器」登记一个 stdio 命令或 Streamable HTTP 端点，登记后所有智能体都能引用。',
         'mcp.groupCustom': '自定义 MCP',
-        'mcp.groupBuiltin': '内置 MCP',
         'mcp.customEmpty': '还没有自定义 MCP 服务器',
-        'mcp.customEmptyHint': '点「新增服务器」登记一个 stdio 命令或 Streamable HTTP 端点，保存后写进 profile 配置，所有智能体都能引用。',
-        'mcp.builtinEmpty': '当前没有插件注册的内置 MCP 服务器',
-        'mcp.builtinEmptyHint': '插件通过 ctx.mcpManager.register() 注册的托管 MCP 服务会出现在这里，例如 Notion、Linear、腾讯文档这类走 OAuth 的连接器。',
-        'mcp.builtinNote': '内置 MCP 由插件注册、随插件启停，配置与授权都在插件页；这里不逐条列出。',
-        'mcp.builtinEntryTitle': '内置 MCP 由连接器插件提供',
-        'mcp.builtinEntryDesc': '已登记 {n} 个内置服务：{names}。授权、启停、账号都在插件页的「连接器」分组里完成。',
-        'mcp.builtinEntryEmpty': '本机还没有插件注册内置 MCP。到插件页的「连接器」分组安装 Notion、腾讯文档这类连接器并完成授权即可。',
-        'mcp.builtinEntryAction': '去插件页配置',
-        'mcp.builtinReadonly': '内置 MCP 由插件注册，不能在这里修改或删除；要停用请到插件页操作。',
+        'mcp.customEmptyHint': '点「新增服务器」登记一个 stdio 命令或 Streamable HTTP 端点，保存后写进 profile 配置，所有智能体都能引用。插件带来的内置 MCP 在插件页配置，不写进这里。',
         'mcp.failed': 'MCP 列表读取失败',
         'mcp.stdio': '本地进程（stdio）',
         'mcp.http': '远程服务（Streamable HTTP）',
@@ -165,7 +161,7 @@ window.__ModuleLoader__.load({
         'error.skillId': '名称只能用小写字母、数字和单个短横线，并以字母开头',
         'error.skillDesc': '描述不能为空，DSH 靠它决定何时加载这个技能',
         'error.skillIdTaken': '这个名称已经被占用，换一个',
-        'error.builtinReadonly': '原生技能只读，先复制到自定义目录再改',
+        'error.builtinReadonly': '内置技能只读，先复制到自定义目录再改',
         'error.skillNotFound': '找不到这个技能，刷新一次列表',
         'error.skillWrite': '写入技能包失败：{message}',
         'error.importMissing': '这个路径下没有 SKILL.md',
@@ -185,13 +181,14 @@ window.__ModuleLoader__.load({
         'error.unknownRoute': '未知接口：{route}',
         'error.internal': '内部错误：{message}',
         'error.nonJson': '服务返回了非 JSON 内容',
-        'empty.title': '技能库',
+        'empty.title': '能力资产',
       },
       en: {
         'page.title': 'Capability assets',
-        'page.hint': 'Skills and MCP start here: skills are referenced, MCP is registered once and visible everywhere.',
+        'page.hint': 'Skills, MCP and plugins are all capability assets: skills are referenced, MCP is registered once and visible everywhere, and plugins are what bring both of them in.',
         'tab.skills': 'Skills',
         'tab.mcp': 'MCP',
+        'tab.plugins': 'Plugins',
         'common.refresh': 'Refresh',
         'common.import': 'Import skill',
         'common.create': 'Create skill',
@@ -214,11 +211,11 @@ window.__ModuleLoader__.load({
         'search.ph': 'Search skill name or description',
         'view.card': 'Card view',
         'view.list': 'List view',
-        'list.empty': 'The skill library has no skills yet',
+        'list.empty': 'No skills yet',
         'list.emptyHint': 'Put skills under {dir} (<name>/SKILL.md), or use Create skill.',
         'list.filtered': 'No skill matches these filters',
         'list.filteredHint': 'Change the keyword, or reset the filters to All.',
-        'list.failed': 'The skill library could not be loaded',
+        'list.failed': 'The skills could not be loaded',
         'badge.builtin': 'Built-in',
         'badge.platform': 'Custom',
         'badge.readonly': 'Read-only',
@@ -227,13 +224,17 @@ window.__ModuleLoader__.load({
         'stat.all': '{n} skills',
         'stat.builtin': 'built-in {n}',
         'stat.platform': 'custom {n}',
-        'stat.plugin': 'plugin-registered {n}',
         'stat.mcp': 'MCP {n}',
-        'stat.mcpSplit': 'custom {custom} · built-in {builtin}',
-        'connector.title': 'Plugin-registered skills',
-        'connector.desc': '{n} ready: {names}. These skills are registered by plugins at runtime; their files never enter the custom directory or a skill pack. The entry skills of connectors such as Feishu, DingTalk, WeCom and Tencent Meeting belong here.',
-        'connector.empty': 'No plugin has registered a skill right now. Install a connector such as Feishu, DingTalk, WeCom or Tencent Meeting and its entry skill is listed here; install, authorize and remove it on the Plugins page.',
-        'connector.action': 'Open the Plugins page',
+        'stat.mcpCustom': 'custom MCP {n}',
+        'plugins.title': 'Plugins',
+        'plugins.cardTitle': 'Plugins are where skills and MCP come from',
+        'plugins.cardDesc': 'A plugin is the source of these two capability assets: install a connector and it brings its own skills or MCP servers. Install, authorize, enable and remove all happen on the Plugins page; this page only references and registers.',
+        'plugins.cardAction': 'Configure on the Plugins page',
+        'plugins.note': 'Built-in MCP that is ready shows up on the MCP tab and can be referenced; entry skills from connectors follow their CLI and are usable in a conversation right away.',
+        'plugins.stepTitle': 'Three things to do on the Plugins page',
+        'plugins.step1': 'Install: connectors come in two flavours — Notion, Linear and Tencent Docs are MCP (OAuth), while Feishu, DingTalk, WeCom and Tencent Meeting are official CLIs.',
+        'plugins.step2': 'Authorize: OAuth connectors need one authorization-code sign-in; CLI connectors need the official command line installed and signed in.',
+        'plugins.step3': 'Come back here: the MCP tab shows the service it registered and agents can reference it; removing the plugin removes these capabilities with it.',
         'origin.user': 'Custom dir',
         'origin.filesystem': 'Bundled',
         'origin.office': 'Office plugin',
@@ -291,17 +292,8 @@ window.__ModuleLoader__.load({
         'mcp.empty': 'No MCP server yet',
         'mcp.emptyHint': 'Use New server to register a stdio command or a Streamable HTTP endpoint; every agent can then reference it.',
         'mcp.groupCustom': 'Custom MCP',
-        'mcp.groupBuiltin': 'Built-in MCP',
         'mcp.customEmpty': 'No custom MCP server yet',
-        'mcp.customEmptyHint': 'Use New server to register a stdio command or a Streamable HTTP endpoint; it is written to the profile configuration and every agent can reference it.',
-        'mcp.builtinEmpty': 'No built-in MCP server registered by a plugin',
-        'mcp.builtinEmptyHint': 'Hosted MCP servers that plugins register through ctx.mcpManager.register() show up here, for example OAuth-based connectors such as Notion, Linear and Tencent Docs.',
-        'mcp.builtinNote': 'Built-in MCP services are registered by plugins and follow the plugin lifetime; configuration and authorization live on the Plugins page, so they are not listed here.',
-        'mcp.builtinEntryTitle': 'Built-in MCP comes from connector plugins',
-        'mcp.builtinEntryDesc': '{n} built-in services registered: {names}. Authorization, enablement and accounts are handled in the Connectors group on the Plugins page.',
-        'mcp.builtinEntryEmpty': 'No plugin has registered a built-in MCP server on this machine. Install a connector such as Notion or Tencent Docs from the Connectors group on the Plugins page and authorize it there.',
-        'mcp.builtinEntryAction': 'Open the Plugins page',
-        'mcp.builtinReadonly': 'Built-in MCP is registered by a plugin and cannot be changed or deleted here; disable it from the plugin page.',
+        'mcp.customEmptyHint': 'Use New server to register a stdio command or a Streamable HTTP endpoint; it is written to the profile configuration and every agent can reference it. Built-in MCP from plugins is configured on the Plugins page and never written here.',
         'mcp.failed': 'The MCP list could not be loaded',
         'mcp.stdio': 'Local process (stdio)',
         'mcp.http': 'Remote service (Streamable HTTP)',
@@ -358,7 +350,7 @@ window.__ModuleLoader__.load({
         'error.unknownRoute': 'Unknown endpoint: {route}',
         'error.internal': 'Internal error: {message}',
         'error.nonJson': 'The service returned non-JSON content',
-        'empty.title': 'Skill library',
+        'empty.title': 'Capability assets',
       },
     };
 
@@ -910,27 +902,24 @@ window.__ModuleLoader__.load({
       return h(Badge, { kind }, t(key));
     }
 
-    // Built-in MCP is not a list to browse: every entry belongs to a connector plugin and is
-    // authorized, toggled and signed in on the Plugins page (`panel` key `plugins`). One entry
-    // card that jumps there beats N rows nobody can act on here.
-    function BuiltinMcpEntry({ rows, onOpen }) {
-      const names = rows.map(row => row.name);
+    // A capability this page cannot manage itself still needs a way in: install, authorization
+    // and the on/off switch all live on the Plugins page (`panel` key `plugins`). One entry card
+    // that jumps there beats a list nobody can act on here.
+    function EntryCard({ title, desc, action, onOpen }) {
       return h(
         'div',
-        { className: 'sl-connector-entry' },
+        { className: 'sl-entry-card' },
         h(
           'div',
-          { className: 'sl-connector-body' },
-          h('h3', null, t('mcp.builtinEntryTitle')),
-          h('p', null, names.length === 0
-            ? t('mcp.builtinEntryEmpty')
-            : t('mcp.builtinEntryDesc', { n: names.length, names: names.join(' · ') })),
+          { className: 'sl-entry-body' },
+          h('h3', null, title),
+          h('p', null, desc),
         ),
         h('button', {
           type: 'button',
-          className: 'sl-btn sl-btn-primary sl-connector-action',
+          className: 'sl-btn sl-btn-primary sl-entry-action',
           onClick: () => onOpen(),
-        }, h(Icon, { name: 'arrow', size: 14 }), ' ', t('mcp.builtinEntryAction')),
+        }, h(Icon, { name: 'arrow', size: 14 }), ' ', action),
       );
     }
 
@@ -1046,7 +1035,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'sl-drawer-body' },
             error ? h('div', { className: 'sl-banner', role: 'alert' }, error) : null,
-            writable ? null : h('div', { className: 'sl-readonly-note' }, t(editing && row.kind === 'builtin' ? 'mcp.builtinReadonly' : 'mcp.readonlyHint')),
+            writable ? null : h('div', { className: 'sl-readonly-note' }, t('mcp.readonlyHint')),
             h(Field, { label: t('mcp.fieldName'), hint: t('mcp.nameHint') },
               h('input', {
                 className: 'sl-input',
@@ -1197,9 +1186,8 @@ window.__ModuleLoader__.load({
         ? data.meta.counts
         : { all: skills.length, platform: 0, builtin: 0, mcp: mcps.length, mcpCustom: mcps.length, mcpBuiltin: 0 };
       const writableMcp = Boolean(data.meta && data.meta.settingsWritable);
+      // Built-in MCP belongs to plugins: no row is rendered here, the Plugins tab owns that entry.
       const customMcps = mcps.filter(row => row.kind !== 'builtin');
-      const builtinMcps = mcps.filter(row => row.kind === 'builtin');
-      const connectors = (data.meta && data.meta.pluginSkills) || [];
 
       const deleteMcp = async (row) => {
         if (!writableMcp || row.kind === 'builtin') return;
@@ -1274,6 +1262,9 @@ window.__ModuleLoader__.load({
                 h('button', {
                   type: 'button', role: 'tab', 'data-on': tab === 'mcp' ? 'true' : 'false', onClick: () => setTab('mcp'),
                 }, h(Icon, { name: 'chain', size: 15 }), h('span', null, t('tab.mcp'))),
+                h('button', {
+                  type: 'button', role: 'tab', 'data-on': tab === 'plugins' ? 'true' : 'false', onClick: () => setTab('plugins'),
+                }, h(Icon, { name: 'plug', size: 15 }), h('span', null, t('tab.plugins'))),
               ),
               tab === 'skills'
                 ? h(
@@ -1335,23 +1326,6 @@ window.__ModuleLoader__.load({
                   ),
                   list,
                   h(
-                    'div',
-                    { className: 'sl-connector-strip' },
-                    h(
-                      'div',
-                      { className: 'sl-connector-body' },
-                      h('h3', null, t('connector.title')),
-                      h('p', null, (connectors.length === 0
-                        ? t('connector.empty')
-                        : t('connector.desc', { n: connectors.length, names: connectors.map(row => `${row.provider ? `${row.provider} · ` : ''}${row.name}`).join(' / ') }))),
-                    ),
-                    h('button', {
-                      type: 'button',
-                      className: 'sl-btn sl-btn-secondary sl-connector-action',
-                      onClick: () => openPlugins(),
-                    }, t('connector.action')),
-                  ),
-                  h(
                     'p',
                     { className: 'sl-foot' },
                     t('foot.dir', { dir: (data.meta && data.meta.platformDir) || '~/.dsh/skills' }),
@@ -1361,10 +1335,10 @@ window.__ModuleLoader__.load({
                     t('stat.platform', { n: counts.platform || 0 }),
                     ' · ',
                     t('stat.builtin', { n: counts.builtin || 0 }),
-                    counts.plugin ? h(React.Fragment, null, ' · ', t('stat.plugin', { n: counts.plugin })) : null,
                   ),
                 )
-                : h(
+                : tab === 'mcp'
+                ? h(
                   React.Fragment,
                   null,
                   h(
@@ -1377,7 +1351,7 @@ window.__ModuleLoader__.load({
                       type: 'button', className: 'sl-btn sl-btn-primary', disabled: !writableMcp, onClick: () => setMcpEditor({ row: null }),
                     }, h(Icon, { name: 'plus', size: 15 }), ' ', t('mcp.add')),
                     h('span', { className: 'sl-grow' }),
-                    h('span', { className: 'sl-foot-count' }, t('stat.mcpSplit', { custom: counts.mcpCustom || 0, builtin: counts.mcpBuiltin || 0 })),
+                    h('span', { className: 'sl-foot-count' }, t('stat.mcpCustom', { n: customMcps.length })),
                   ),
                   phase === 'failed'
                     ? h('div', { className: 'sl-empty', role: 'alert' }, error || t('mcp.failed'))
@@ -1404,19 +1378,38 @@ window.__ModuleLoader__.load({
                             onDelete: item => { deleteMcp(item).catch(() => undefined); },
                           }))),
                       ),
-                      h(
-                        'section',
-                        { className: 'sl-mcp-group', 'aria-label': t('mcp.groupBuiltin') },
-                        h(
-                          'div',
-                          { className: 'sl-group-head' },
-                          h('h2', null, t('mcp.groupBuiltin')),
-                          h('span', { className: 'sl-group-count' }, builtinMcps.length),
-                          h('span', { className: 'sl-group-note' }, t('mcp.builtinNote')),
-                        ),
-                        h(BuiltinMcpEntry, { rows: builtinMcps, onOpen: openPlugins }),
-                      ),
                     ),
+                  h('p', { className: 'sl-foot' }, t('page.hint')),
+                )
+                : h(
+                  React.Fragment,
+                  null,
+                  h(
+                    'div',
+                    { className: 'sl-toolbar' },
+                    h('button', {
+                      type: 'button', className: 'sl-btn sl-btn-secondary', onClick: () => { load().catch(() => undefined); },
+                    }, h(Icon, { name: 'refresh', size: 15 }), ' ', t('common.refresh')),
+                  ),
+                  h(
+                    'div',
+                    { className: 'sl-plugins' },
+                    h(EntryCard, {
+                      title: t('plugins.cardTitle'),
+                      desc: t('plugins.cardDesc'),
+                      action: t('plugins.cardAction'),
+                      onOpen: openPlugins,
+                    }),
+                    h('p', { className: 'sl-plugins-note' }, t('plugins.note')),
+                    h('h2', { className: 'sl-plugins-title' }, t('plugins.stepTitle')),
+                    h(
+                      'ol',
+                      { className: 'sl-plugins-steps' },
+                      h('li', null, t('plugins.step1')),
+                      h('li', null, t('plugins.step2')),
+                      h('li', null, t('plugins.step3')),
+                    ),
+                  ),
                   h('p', { className: 'sl-foot' }, t('page.hint')),
                 ),
             ),
@@ -1571,18 +1564,18 @@ window.__ModuleLoader__.load({
 .sl-empty-tight p { margin-bottom: 0; font-size: 12px; }
 .sl-mcp-card[data-kind="builtin"] { background: var(--dsw-alias-bg-layer-2); }
 
-/* Built-in MCP entry: one surface that points at the Plugins page instead of listing rows. */
-.sl-connector-entry { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 14px; background: var(--dsw-alias-bg-layer-1); }
-.sl-connector-body { flex: 1 1 320px; min-width: 0; }
-.sl-connector-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary); }
-.sl-connector-body p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
-.sl-connector-action { flex: 0 0 auto; }
+/* Entry card: one surface that points at the Plugins page instead of listing rows nobody can act on. */
+.sl-entry-card { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 14px; background: var(--dsw-alias-bg-layer-1); }
+.sl-entry-body { flex: 1 1 320px; min-width: 0; }
+.sl-entry-body h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary); }
+.sl-entry-body p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
+.sl-entry-action { flex: 0 0 auto; }
 
-/* Connector skills strip: read from the live registry, never copied, so it stays out of the card grid. */
-.sl-connector-strip { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 18px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); }
-.sl-connector-strip .sl-connector-body { flex: 1 1 320px; min-width: 0; }
-.sl-connector-strip .sl-connector-body h3 { margin: 0 0 5px; font-size: 12.5px; font-weight: 650; color: var(--dsw-alias-label-primary); }
-.sl-connector-strip .sl-connector-body p { margin: 0; font-size: 11.5px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
+/* Plugins tab: the plugin is the source of skills and MCP, so this tab explains and links out. */
+.sl-plugins { display: flex; flex-direction: column; gap: 16px; }
+.sl-plugins-note { margin: 0; font-size: 12px; line-height: 1.7; color: var(--dsw-alias-label-secondary); }
+.sl-plugins-title { margin: 6px 0 0; font-size: 13px; font-weight: 650; color: var(--dsw-alias-label-primary); }
+.sl-plugins-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; line-height: 1.7; color: var(--dsw-alias-label-secondary); }
 
 .sl-overlay { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; background: rgba(0,0,0,.42); }
 .sl-drawer { display: flex; flex-direction: column; width: min(760px, 100%); height: 100%; background: var(--dsw-alias-bg-base); border-left: 1px solid var(--dsw-alias-border-l2); }

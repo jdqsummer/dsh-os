@@ -784,35 +784,6 @@ function apply(ctx, config = {}) {
     }
   }
 
-  /**
-   * Providers whose skills the directory scan above already covers; anything else a plugin contributes through the
-   * live registry instead of a folder (`dsh-cua`, `dsh-official-plugins`, `dsh-personalized-pages`,
-   * `dsh-windows-acl`, and the connector entry skills).
-   */
-  const LOCAL_SKILL_PROVIDERS = new Set(['filesystem', 'runtime']);
-
-  async function pluginSkills() {
-    const registry = ctx.get('skills');
-    if (!registry || typeof registry.list !== 'function') return [];
-    let listed;
-    try {
-      listed = await registry.list();
-    } catch (error) {
-      ctx.logger?.warn?.(`agent-studio: the skill registry could not be listed (${error instanceof Error ? error.message : String(error)})`);
-      return [];
-    }
-    const seen = new Set();
-    const rows = [];
-    for (const item of Array.isArray(listed) ? listed : []) {
-      const provider = asString(item && item.provider);
-      const name = asString(item && item.name);
-      if (!name || LOCAL_SKILL_PROVIDERS.has(provider) || seen.has(name)) continue;
-      seen.add(name);
-      rows.push({ id: name, name, description: asString(item.description), provider });
-    }
-    return rows;
-  }
-
   async function state() {
     const agents = listDocs();
     const ids = agents.map(agent => agent.id);
@@ -843,10 +814,6 @@ function apply(ctx, config = {}) {
           usable: !row.platforms || row.platforms.includes(process.platform),
         })),
         skills,
-        // Skills that installed plugins register through the live registry instead of a directory (the
-        // connector entry skills are among them): they follow the CLI and the account, cannot be copied
-        // into a pack, and stay available to every agent, so the editor only reports them.
-        pluginSkills: (await pluginSkills()).filter(row => !skills.some(skill => skill.id === row.id)),
         mcps: mcpList(),
         presets,
         storeDir: docsDir(),

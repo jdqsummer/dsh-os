@@ -115,7 +115,7 @@ window.__ModuleLoader__.load({
       'domain.workbench.description': '围绕当前工作展开：对话、任务、自动化与上下文洞察。',
       'domain.orchestrate.title': '能力编排',
       'domain.orchestrate.kicker': '让能力各就各位',
-      'domain.orchestrate.description': '配置和调度能力的入口：智能体、技能库与工作流。',
+      'domain.orchestrate.description': '配置和调度能力的入口：智能体、能力资产与工作流。',
       'domain.resources.title': '资源与工具',
       'domain.resources.kicker': '按需扩展工具面',
       'domain.resources.description': '扩展和连接你的工作环境，从插件广场开始。',
@@ -129,8 +129,8 @@ window.__ModuleLoader__.load({
       'child.insights.description': '从会话、工作区和任务的整体视角查看当前工作状态。',
       'child.agents.title': '智能体',
       'child.agents.description': '查看可用智能体，并用合适的智能体开始一段新对话。',
-      'child.skills.title': '技能库',
-      'child.skills.description': '查看当前对话可用的技能，并将它们带入新的工作。',
+      'child.skills.title': '能力资产',
+      'child.skills.description': '管理智能体可用的能力资产：技能、MCP 服务器，以及提供它们的插件。',
       'child.workflows.title': '工作流',
       'child.workflows.description': '把常用指令保存为工作流模板，需要时一键启动。',
       'child.plugins.title': '插件广场',
@@ -245,7 +245,7 @@ window.__ModuleLoader__.load({
       'agents.retry': '重试',
       'agents.empty': '当前环境没有可用的智能体。',
       'agents.use': '用此智能体新建对话',
-      'skills.title': '技能库',
+      'skills.title': '能力资产',
       'skills.desc': '查看当前工作区最新对话可用的技能。',
       'skills.loading': '正在读取技能…',
       'skills.loadFailed': '无法读取技能列表。',
@@ -319,8 +319,8 @@ window.__ModuleLoader__.load({
       'child.insights.description': 'See current work across conversations, workspaces, and tasks.',
       'child.agents.title': 'Agents',
       'child.agents.description': 'Review available agents and start a new conversation with the right one.',
-      'child.skills.title': 'Skill library',
-      'child.skills.description': 'Review skills available to a conversation and bring them into new work.',
+      'child.skills.title': 'Capability assets',
+      'child.skills.description': 'Manage the capability assets an agent can use: skills, MCP servers, and the plugins that bring them in.',
       'child.workflows.title': 'Workflows',
       'child.workflows.description': 'Save recurring instructions as workflow templates and start them in one click.',
       'child.plugins.title': 'Plugin marketplace',
@@ -543,6 +543,21 @@ window.__ModuleLoader__.load({
       return zh[`${kind}.${id}.title`] || id;
     }
 
+    /**
+     * 种子入口历史上用过的名字。名称会随用户选择存进 localStorage，改词典不会改已存的配置，
+     * 所以这里把已知旧名换回当前词典值；用户自己起的名（不在表里）一律保留。
+     */
+    const SEED_NAME_ALIASES = {
+      skills: ['技能库', 'Skill library', 'Skill Library'],
+    };
+
+    function seedAlias(id, rawName) {
+      const aliases = SEED_NAME_ALIASES[id];
+      const name = typeof rawName === 'string' ? rawName.trim() : '';
+      if (!aliases || name === '' || !aliases.includes(name)) return rawName;
+      return seedTitle('child', id);
+    }
+
     function defaultConfig() {
       return {
         version: 2,
@@ -594,7 +609,7 @@ window.__ModuleLoader__.load({
           usedChildIds.add(childId);
           children.push({
             id: childId,
-            name: clampText(child.name, '未命名'),
+            name: clampText(seedAlias(childId, child.name), '未命名'),
             target: normalizeTarget(child.target),
             visible: child.visible !== false,
           });

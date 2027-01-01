@@ -32,7 +32,7 @@
 ## 数据在哪
 
 - 智能体文档：`~/.dsh/agent-studio/agents/<id>.json`（原子写：先写 `.tmp` 再 rename）
-- 技能集：`~/.dsh/skill-packs/<id>/`（保存时把勾选的**自定义技能**复制进来，Windows 下不做符号链接；原生技能不复制）
+- 技能集：`~/.dsh/skill-packs/<id>/`（保存时把勾选的**自定义技能**复制进来，Windows 下不做符号链接；内置技能不复制）
 - 运行时注册：保存即调用 `ctx.agentPresets.register(definition)`，删除即反注册；进程启动时把已存盘的智能体全部重新声明一次
 
 ## 技能与 MCP 的来源口径
@@ -40,8 +40,8 @@
 与 `@local/dsh-skill-library` 完全同源，页面不另造一份清单：
 
 - **自定义技能**：只扫 `$DSH_HOME/skills`（默认 `~/.dsh/skills`），origin `user-dsh`，可改可删；保存时按勾选复制进本智能体的技能集目录
-- **原生技能**：随安装提供，只读。根依次为 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills`、`packages/skill/skill-office/assets`；每个根都做存在性检查
-- **插件注册技能**：不落目录、由插件在运行时注册的技能（`ctx.skills.list()` 里 `provider` 不在 `{filesystem, runtime}` 的条目），飞书 / 钉钉 / 企业微信 / 腾讯会议 的入口技能属于这一类。与上面两份清单按 id 去重，页面上只给一条只读说明与计数，**没有勾选框**：它们随 CLI 与账号生效、装了就全局可用，不复制进技能集
+- **内置技能**：随安装提供，只读。根依次为 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills`、`packages/skill/skill-office/assets`；每个根都做存在性检查
+- **插件带来的能力不进这里**：插件运行时注册的技能（`dsh-cua`、连接器入口技能等）不可勾选、不可复制，编辑器不列；它们在插件页装好即全局可用，编辑器只保留 MCP 的内置入口卡
 - **自定义 MCP**：`mcp-manager` 的 `configured: true` 条目，可以在「仅本智能体」模式下用 `mcp-client` 行单独挂载
 - **内置 MCP**：`configured: false` 的插件注册项。它归插件所有，编辑器**不逐条列出**，只给一张入口卡 + 「去插件页配置」按钮（`ctx.layout.selectPanel('plugins')`，落在插件页的「连接器」分组）。共享模式下全局可见；专属模式没有可复制的客户端配置，所以不可选、宿主保存时直接拒绝（`error.mcpBuiltinDedicated`）
 
@@ -53,7 +53,7 @@
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
-| GET | `/api/agent-studio/state` | 智能体列表 + 技能库 + 工具清单 + 已注册 preset |
+| GET | `/api/agent-studio/state` | 智能体列表 + 技能（能力资产中的自定义 / 内置）+ 工具清单 + 已注册 preset |
 | GET | `/api/agent-studio/agent?id=` | 单个智能体 + 校验结果 |
 | POST | `/api/agent-studio/save` | 保存、导出技能集、注册 preset；有 error 级问题时返回 422 并带 `tab` 供前端跳到出错的 tab |
 | POST | `/api/agent-studio/delete` | 删除文档并反注册 |
@@ -65,7 +65,7 @@
 
 - **身份**：名称、标识、用途说明、类别、标签 + 角色与边界（`dsh-persona.prefix`）、补充约束（`suffix`）、完全接管、模型（默认继承会话选择）
 - **任务**：目标陈述、完成判据。**这两项会被编进 `persona.prefix`**——preset 定义里没有单独的"门禁"字段，写进 persona 是让判据真正约束运行的唯一可靠位置
-- **技能与工具**：技能列表按「自定义技能 / 原生技能」两组呈现，卡片标注来源目录，两组后面跟一条只读的「插件注册技能」说明（连接器的入口技能在这里露名，但不给勾选）；MCP 列表分「自定义 MCP / 内置 MCP」两组，内置组只留一张入口卡，跳插件页的「连接器」分组去授权。技能走 `skill-filesystem`（`customSkillDirs` 指向本智能体的技能集目录，`includeDefaultRoots` 决定是否连同原生根一起挂）；MCP 分「共享全局 / 仅本智能体」；工具勾选按当前平台过滤（Windows 下 `dsh-tool-bash` 会被丢掉）
+- **技能与工具**：技能列表按「自定义技能 / 内置技能」两组呈现，卡片标注来源目录；MCP 列表分「自定义 MCP / 内置 MCP」两组，内置组只留一张入口卡，跳插件页的「连接器」分组去授权。技能走 `skill-filesystem`（`customSkillDirs` 指向本智能体的技能集目录，`includeDefaultRoots` 决定是否连同内置根一起挂）；MCP 分「共享全局 / 仅本智能体」；工具勾选按当前平台过滤（Windows 下 `dsh-tool-bash` 会被丢掉）
 - **产物与门禁**：交付说明（也进 persona）、改动留痕、Git 归档（repo/分支/子目录/提交模板/推送策略/触发时机）、门禁（权限档、审批、计划模式、任务清单、目标驱动、循环卫生、压缩阈值、进度可见）
 
 ## 校验口径
@@ -87,7 +87,7 @@
 
 - preset 注册成功不等于装配成功：`register()` 内部会 catch 挂载失败并置 `broken`，所以保存后回读 `list()` 的 `broken` 判断是否真的可用
 - 注册表没有 YAML 写回接口，本插件只在运行时注册，不改 `cordis.patch.yml`
-- 技能集是复制而非引用，技能库更新后需要重新保存一次智能体才会同步；原生技能永远不复制，勾了原生技能就必须同时打开「包含原生技能目录」，否则校验会给 `verdict.builtinNeedsRoots` 提示
+- 技能集是复制而非引用，能力资产页里更新技能后需要重新保存一次智能体才会同步；内置技能永远不复制，勾了内置技能就必须同时打开「包含内置技能目录」，否则校验会给 `verdict.builtinNeedsRoots` 提示
 - 「产物与门禁」里的 Git 归档目前只落文档，独立归档插件 `@local/dsh-deliverable-git` 尚未实现，所以填了也不会自动提交
 - `dsh web` 刚加载的那几秒里前端任何 `/api` 请求都会失败（DSH 自己的 `agentPresets/list` 也会报 `Failed to fetch`），所以列表用 0.7s→6s 的退避重试
 - 「用它开始」会真正带着这个智能体开会话，前提是**先退出插件面板再 `startSession`**：`ctx.layout.selectPanel(null)` 会中止所有待进行的导航，如果放在 `startSession` 之后调用，会把刚发起、仍在 await 的那次会话导航一起取消，表现为「点了没反应」且没有任何提示
