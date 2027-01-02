@@ -31,7 +31,7 @@
 
 1. **身份**：名称、标识 id（小写字母开头，只能含小写字母/数字/连字符，保存后作为 preset id）、用途说明、类别、业务标签、角色与边界（写进 `persona.prefix`）、补充约束（写进 `persona.suffix`）、完全接管系统提示词、模型（默认继承会话选择；固定后写 `provider` / `model` / `reasoningEffort`）。
 2. **任务**：目标陈述（拼进 persona 前缀的「本次任务目标」）、完成判据（逐条列出，要求模型交付前自查，未满足不能宣布完成）。
-3. **技能与工具**：内置工具行（按平台过滤，Windows 上不出现 Bash，并注明 MCP 工具随服务器挂载生效）、技能引用（关闭 / 按技能集引用 / 整库挂载、是否连同内置技能根一起挂、从能力资产勾选，列表分「自定义技能 / 内置技能」两组）、技能集目录（保存时生成）、MCP 挂载（共享全局 / 仅本智能体，列表只有「自定义 MCP」一组；插件带来的连接器全局生效，本页不列、不挂；仅本智能体时按名称生成 `dsh-mcp-client` 行）。技能与 MCP 两个 panel 的头各带一个入口链接，跳能力资产页（`selectPanel('skills.library')`）。
+3. **技能与工具**：内置工具行（按平台过滤，Windows 上不出现 Bash，并注明 MCP 工具随服务器挂载生效）、技能引用（关闭 / 按技能集引用 / 整库挂载；整库挂载时勾选不生效、卡片置灰并给一行说明；「同时挂载内置技能根」只追加安装自带根；从能力资产勾选，列表分「自定义技能 / 内置技能」两组）、技能集目录（保存时生成，仅技能集模式）、MCP 挂载（共享全局 / 仅本智能体，列表只有「自定义 MCP」一组；插件带来的连接器全局生效，本页不列、不挂；仅本智能体时按名称生成 `dsh-mcp-client` 行）。技能与 MCP 两个 panel 的头各带一个入口链接，跳能力资产页（`selectPanel('skills.library')`）。
 4. **产物与门禁**：交付说明（拼进 persona 的「交付方式」）、改动留痕（启用 diff 呈现）、Git 归档（仓库本地路径、远端、分支、产物子目录、提交信息模板、推送策略、触发时机、凭据来源）、门禁（权限档、审批、计划模式、任务清单、目标驱动、循环卫生、上下文压缩与阈值、进度可见）。
 
 页顶有「最小可交付集 N/6」引导条，tab 行尾常驻同一个计数。**校验不随打字触发，统一收到保存动作**：保存时若有 error，直接跳到第一个出错项所在 tab 并高亮该字段；warn 与 info 不阻断，只作为提示列出。
@@ -68,7 +68,7 @@
 和 `@local/dsh-skill-library` 同一套扫描，页面不另造清单：
 
 - **自定义技能**：只扫 `$DSH_HOME/skills`（默认 `~/.dsh/skills`），origin `user-dsh`，可增删改。
-- **内置技能**：随安装提供，只读。根依次是 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills` 与 `packages/skill/skill-office/assets`；每个根做存在性检查，缺了就跳过。
+- **内置技能**：随安装提供，只读。根依次是 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills` 与 `packages/skill/skill-office/assets`；每个根做存在性检查，缺了就跳过。不复制进技能集，由 `skills.builtinRoots` 打开后拼进 `customSkillDirs` 作只读根。
 - **插件带来的能力不列**：插件运行时注册的技能（`dsh-cua`、连接器入口技能等）随 CLI 与账号生效、装了就全局可用，既不能勾选也不能复制进技能集，所以宿主不再下发 `meta.pluginSkills`，编辑器也不给这一组；装它们的地方在插件页。连接器 MCP 同理，见下条。
 - **自定义 MCP**：`mcp-manager` 里 `configured: true` 的条目，可在「仅本智能体」模式下单独生成 `dsh-mcp-client` 行。
 - **插件提供的 MCP**（代码里 `kind: 'builtin'`）：`configured: false` 的插件注册项（如连接器包 `register()` 进来的服务）。授权后它对所有智能体全局生效、不需要也不允许按智能体单独挂载，所以编辑器**既不逐条渲染、也不再给入口卡**——要配去插件页的「连接器」分组。宿主只保留写侧保护：专属模式下若历史文档里还带着这些名字，保存按名单拒绝（`error.mcpBuiltinDedicated`），不会静默存成一份更短的清单。
@@ -79,7 +79,21 @@
 
 `dsh-skill-filesystem` 只接受目录（`customSkillDirs`），DSH 没有"按技能 id 引用"的清单格式。所以保存时把勾选的自定义技能从能力资产页**复制**到 `~/.dsh/skill-packs/<id>/`，preset 再指向这个目录。
 
-内置技能永远不复制：它们属于安装目录，复制只会造出一份会过期的副本。勾了内置技能就必须打开 `includeDefaultRoots`，由 `skill-filesystem` 把内置根一起挂上；只勾不打开时校验给 `verdict.builtinNeedsRoots`，不让它悄悄失效。
+内置技能永远不复制：它们属于安装目录，复制只会造出一份会过期的副本。打开 `skills.builtinRoots` 后，宿主把内置根**追加进 `customSkillDirs`** 作为只读根，同时 preset 里的 `includeDefaultRoots` 恒写 `false`——那个字段会连工作区项目根、`$DSH_HOME/skills`、`~/.agents/skills` 一起挂上，等于把技能集的裁剪效果取消。只勾内置却不打开这项时校验给 `verdict.builtinNeedsRoots`，不让它悄悄失效。
+
+### 两种引用方式与裁剪边界
+
+| | 按技能集引用 `pack`（默认） | 整库挂载 `all` |
+| --- | --- | --- |
+| `customSkillDirs` | `[~/.dsh/skill-packs/<id>]`，`builtinRoots` 打开时再追加内置根 | `[$DSH_HOME/skills]`，`builtinRoots` 打开时再追加内置根 |
+| 保存动作 | `rm -rf` 技能集目录后重建，复制勾选的自定义技能；内置技能不复制 | 不复制，只写根 |
+| 可见范围 | 只有技能集里的技能（加可选内置根），库里其他技能不可见 | 库全量实时可见 |
+| 勾选名单 | 生效，是技能集内容 | 不参与挂载；页面把卡片置灰并给 `skills.allNote`，保存时仍保留名单 |
+| 库改动传导 | 不传导，要重新保存 | 实时 |
+
+- 裁剪只在 `pack` + 不追加外部根时成立，这是把两种模式分开的唯一理由：`<available_skills>` 目录块按 name + 描述进上下文，条数越少越省、误选越少
+- `pack` 的根 source 是 `custom`（rank 300），低于 `user-dsh`（400）与 `bundled`（600），所以技能集里的同名副本会覆盖库与内置的同名技能；副本过期时也会覆盖新版，这属于要重新保存的信号
+- `all` 模式下 `min.capability` 按「已挂整库」计（`min.capsCountAll`），不再因为没勾技能而判成没有能力
 
 代价要清楚：能力资产页里改了自定义技能，已经保存的智能体不会自动跟上，需要回编辑器重新保存一次；删除智能体时技能集目录一并删除。好处是智能体的能力快照是稳定的，不会因为别人动技能库而漂移。
 
@@ -98,7 +112,7 @@
   "order": 10,
   "identity": { "prefix": "", "suffix": "", "complete": false, "goal": "", "criteria": [] },
   "model": { "fixed": false, "provider": "deepseek-account", "model": "deepseek-flash", "reasoningEffort": "inherit" },
-  "skills": { "enabled": true, "mode": "pack", "ids": [], "includeDefaultRoots": false },
+  "skills": { "enabled": true, "mode": "pack", "ids": [], "builtinRoots": false },
   "mcp": { "mode": "shared", "ids": [] },
   "tools": ["pwsh", "fs", "fsSearch", "web", "document", "present", "askUser", "jobs", "subagent"],
   "delivery": { "notes": "", "showDiff": true },
@@ -144,7 +158,8 @@
 ## 限制
 
 - **Git 归档只是配置**：本插件保存仓库路径、模板与推送策略，真正把产物提交上去的归档插件（`@local/dsh-deliverable-git`）还没实现，所以现在填了也不会自动提交。
-- 技能集是复制而非引用，见上文；内置技能不复制，靠 `includeDefaultRoots` 生效。
+- 技能集是复制而非引用，见上文；内置技能不复制，由 `skills.builtinRoots` 追加进 `customSkillDirs` 生效，preset 的 `includeDefaultRoots` 恒 `false`。
+- 旧文档的 `skills.includeDefaultRoots: true` 在读取时映射为 `skills.builtinRoots: true`：语义从「连库一起挂」收窄为「只补内置根」，之前勾了内置技能的智能体行为不变、库里其他技能不再顺带可见。
 - 插件提供的 MCP（代码里 `kind: 'builtin'`）不能按智能体挂载：它由插件注册，配置不在 `mcp-manager` 的 servers 表里，只全局共享。编辑器已把这块 UI 整体去掉（含入口卡），智能体里没有任何可配项；历史文档若残留这些名字，保存会被 `error.mcpBuiltinDedicated` 拒绝。
 - 注册表没有 YAML 写回接口：删除只是注销声明并删文档，不会去改 profile 的配置文件。
 - 模型不探测可用列表，`provider` / `model` / `reasoningEffort` 手填，填错要到会话里才会暴露。

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "AI Agent Studio",
-    "description": "Create and manage business agents from a card list and a four-tab editor: identity, task criteria, skills and tools, deliverables and gates. Skills are referenced from capability assets with custom and built-in skills grouped separately; only custom MCP is picked here, since plugin-provided connectors are global once authorized on the Plugins page. Saving an agent registers it as an Agent preset you can pick for a new session.",
+    "description": "Create and manage business agents from a card list and a four-tab editor: identity, task criteria, skills and tools, deliverables and gates. Skills come from capability assets and mount either as a trimmed skill pack or as the whole library, with custom and built-in skills grouped separately; only custom MCP is picked here, since plugin-provided connectors are global once authorized on the Plugins page. Saving an agent registers it as an Agent preset you can pick for a new session.",
     "detail": "docs/DETAIL.md"
   }
 }

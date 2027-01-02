@@ -155,7 +155,7 @@ function emptyAgent(overrides = {}) {
       enabled: true,
       mode: 'pack',
       ids: [],
-      includeDefaultRoots: false,
+      builtinRoots: false,
     },
     mcp: {
       mode: 'shared',
@@ -231,7 +231,10 @@ function normalizeAgent(raw) {
       enabled: asBool(skills.enabled, true),
       mode: skills.mode === 'all' ? 'all' : 'pack',
       ids: asArray(skills.ids),
-      includeDefaultRoots: asBool(skills.includeDefaultRoots, false),
+      // `includeDefaultRoots` used to mean "also mount the project and user roots", which silently
+      // defeated any pack trimming. It now means exactly one thing: add the shipped skill roots.
+      // Documents written before that change are read as true so nobody loses built-in skills.
+      builtinRoots: asBool(skills.builtinRoots, skills.includeDefaultRoots === true),
     },
     mcp: {
       mode: mcp.mode === 'dedicated' ? 'dedicated' : 'shared',
@@ -302,11 +305,14 @@ function check(agent, otherIds, builtinSkillIds) {
   if (!agent.delivery.notes.trim()) add('warn', 'verdict.deliveryMissing', 'delivery');
   if (!agent.tools.includes('present') && agent.delivery.notes.trim()) add('warn', 'verdict.presentOff', 'delivery');
   if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', 'verdict.skillPackEmpty', 'skills');
-  // Shipped skills are never copied into the pack, so picking one only works when the default roots
-  // stay visible. Say it out loud instead of dropping the skill from the agent silently.
-  if (agent.skills.enabled && agent.skills.mode === 'pack' && !agent.skills.includeDefaultRoots && Array.isArray(builtinSkillIds)) {
+  // Shipped skills are never copied into the pack: they are mounted as extra roots, so a pick only
+  // works when those roots are on. Say it out loud instead of dropping the skill from the agent.
+  if (agent.skills.enabled && !agent.skills.builtinRoots && Array.isArray(builtinSkillIds)) {
     const picked = agent.skills.ids.filter(id => builtinSkillIds.includes(id));
     if (picked.length > 0) add('warn', 'verdict.builtinNeedsRoots', 'skills', { n: picked.length });
+  }
+  if (agent.skills.enabled && agent.skills.mode === 'all' && agent.skills.ids.length > 0) {
+    add('info', 'verdict.allIgnoresPicks', 'skills', { n: agent.skills.ids.length });
   }
   if (!agent.skills.enabled && agent.skills.ids.length > 0) add('warn', 'verdict.skillOffButRefs', 'skills', { n: agent.skills.ids.length });
   if (agent.mcp.mode === 'dedicated' && agent.mcp.ids.length === 0) add('info', 'verdict.mcpEmpty', 'mcp');
@@ -319,7 +325,12 @@ function check(agent, otherIds, builtinSkillIds) {
   if (agent.gates.permission === 'danger-full-access' && agent.gates.approval === 'never') add('warn', 'verdict.dangerNever', 'gates');
   if (!agent.gates.planMode && !agent.gates.guard) add('warn', 'verdict.noGate', 'gates');
 
-  const capabilityCount = agent.tools.length + (agent.skills.enabled ? agent.skills.ids.length : 0);
+  // A library mount has every library skill available, so it counts as capability even with no
+  // picks at all; otherwise the agent would look empty while it can actually use the whole library.
+  const skillCount = !agent.skills.enabled
+    ? 0
+    : agent.skills.mode === 'all' ? Math.max(agent.skills.ids.length, 1) : agent.skills.ids.length;
+  const capabilityCount = agent.tools.length + skillCount;
   const min = [
     { key: 'field.name', sub: agent.name ? '' : 'min.required', ok: Boolean(agent.name), tab: 'identity' },
     { key: 'field.role', sub: agent.identity.prefix.trim() ? '' : 'min.required', ok: Boolean(agent.identity.prefix.trim()), tab: 'identity' },
@@ -327,8 +338,10 @@ function check(agent, otherIds, builtinSkillIds) {
     { key: 'field.model', sub: agent.model.fixed ? agent.model.model || 'min.modelEmpty' : 'min.inherit', ok: !agent.model.fixed || Boolean(agent.model.model), tab: 'identity' },
     {
       key: 'min.capability',
-      sub: agent.skills.enabled ? 'min.capsCount' : 'min.toolsOnly',
-    subParams: agent.skills.enabled ? { skills: agent.skills.ids.length, tools: agent.tools.length } : { tools: agent.tools.length },
+      sub: !agent.skills.enabled ? 'min.toolsOnly' : agent.skills.mode === 'all' ? 'min.capsCountAll' : 'min.capsCount',
+      subParams: agent.skills.enabled && agent.skills.mode !== 'all'
+        ? { skills: agent.skills.ids.length, tools: agent.tools.length }
+        : { tools: agent.tools.length },
       ok: capabilityCount > 0,
       tab: 'caps',
     },
@@ -363,8 +376,15 @@ function toolRow(key) {
 }
 
 function skillDirsFor(agent) {
-  if (agent.skills.mode === 'pack') return [packDirOf(agent.id)];
-  return [path.join(dshHome(), 'skills')];
+  // `customSkillDirs` is the only knob that expresses "these directories and nothing else": a pack
+  // mounts its own snapshot, a library mount points at the custom root. Shipped roots are appended
+  // as extra custom roots instead of turning on `includeDefaultRoots`, because that flag would also
+  // drag the project and user roots back in and cancel the trimming the whole split exists for.
+  const dirs = [agent.skills.mode === 'pack' ? packDirOf(agent.id) : path.join(dshHome(), 'skills')];
+  if (agent.skills.builtinRoots) {
+    for (const root of builtinSkillRoots()) dirs.push(root.dir);
+  }
+  return dirs;
 }
 
 function mcpEntryOf(manager, name) {
@@ -418,7 +438,10 @@ function buildDefinition(agent, manager) {
       name: '@deepseek-ai/dsh-skill-filesystem',
       config: {
         customSkillDirs: skillDirsFor(agent),
-        includeDefaultRoots: agent.skills.includeDefaultRoots,
+        // Always false: the shipped roots ride in `customSkillDirs` so the agent sees exactly the
+        // directories listed there. Turning this on would re-add the project and user roots and
+        // make a pack impossible to trim.
+        includeDefaultRoots: false,
       },
     });
     plugins.push({ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' });
@@ -610,8 +633,8 @@ function readFileText(file) {
 }
 
 /** Materialise the chosen skills into this agent's skill pack so `customSkillDirs` can point at it.
- * Shipped skills are never copied: they stay read-only in their install root and are picked up via
- * `includeDefaultRoots`, so a pack never grows a stale duplicate of a built-in skill. */
+ * Shipped skills are never copied: they stay read-only in their install roots and are mounted as
+ * extra custom roots via `skills.builtinRoots`, so a pack never grows a stale duplicate. */
 function exportSkillPack(agent, library) {
   if (!agent.skills.enabled || agent.skills.mode !== 'pack') return { exported: 0, dir: undefined, builtin: [] };
   const dir = packDirOf(agent.id);

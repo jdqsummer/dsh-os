@@ -87,15 +87,15 @@ window.__ModuleLoader__.load({
       "field.guardHint": "重复调用提醒与超时策略由宿主提供；勾选表示这个智能体必须带它。",
       "field.id": "标识 id",
       "field.idHint": "小写字母开头，注册为 preset 后就是它的身份，创建后不要改。",
-      "field.includeDefaultRoots": "包含内置技能目录",
-      "field.includeDefaultRootsHint": "开着才能用到随安装提供的内置技能；关掉则只挂本智能体的技能集。",
+      "field.builtinRoots": "同时挂载内置技能根",
+      "field.builtinRootsHint": "只补随安装提供的内置技能（如 dsh-doc、office），不会把能力资产库整库带回来；勾了内置技能却关着这项，它就挂不上。",
       "field.mcpMode": "挂载方式",
       "field.model": "模型",
       "field.modelFixed": "为这个智能体固定模型",
       "field.modelFixedHint": "关闭则跟随 profile 默认模型，换了默认它也跟着换。",
       "field.name": "名称",
       "field.packDir": "技能集目录（保存时生成）",
-      "field.packDirHint": "导出的技能会复制到 {path}，preset 的 customSkillDirs 指向它。",
+      "field.packDirHint": "保存时整目录重建，手改会被覆盖；preset 的 customSkillDirs 指向 {path}。",
       "field.permission": "权限档",
       "field.permissionHint": "对应 profile 的 permission-presets 三档；preset 内不覆盖，避免与全局策略打架。",
       "field.planMode": "先计划、经批准再执行",
@@ -176,9 +176,9 @@ window.__ModuleLoader__.load({
       "opt.mcpSharedHint": "走 mcp-manager 全局挂载：不重复建连接，但工具对所有智能体可见。",
       "opt.push": "提交并推送",
       "opt.skillAll": "整库挂载",
-      "opt.skillAllHint": "直接挂能力资产的自定义根目录，库里所有技能都可见，无法按智能体裁剪。",
+      "opt.skillAllHint": "直接挂能力资产的自定义根，库里所有技能实时可见、跟着库更新走；勾选名单在这里不生效。",
       "opt.skillPack": "按技能集引用",
-      "opt.skillPackHint": "只挂能力资产导出到本智能体的技能集目录，看不到库里其他技能；保存时把选中的自定义技能复制过去，内置技能只引用不复制。",
+      "opt.skillPackHint": "只挂本智能体的技能集目录（快照）：勾选的自定义技能复制进去，内置技能作为只读根另行挂载；库里其他技能一概看不到。",
       "opt.triggerDeliver": "调用交付卡片时",
       "opt.triggerRound": "每个顶层轮次结束",
       "origin.builtin": "安装内置",
@@ -192,7 +192,7 @@ window.__ModuleLoader__.load({
       "section.caps": "技能与 MCP 都从能力资产引用：技能分自定义与内置，MCP 只挑自定义的；插件带来的连接器在插件页配好即全局可用，这里不用挂。",
       "caps.openAssets": "去能力资产管理",
       "caps.skillsTitle": "技能",
-      "caps.skillsHint": "自定义技能可改可删；内置技能随安装提供、只读，勾选后仍需打开「包含内置技能目录」才生效。",
+      "caps.skillsHint": "自定义技能可改可删；内置技能随安装提供、只读，勾选后仍需打开「同时挂载内置技能根」才生效。",
       "section.delivery": "交付",
       "section.deliveryHint": "不写清楚，结果只留在对话里。",
       "section.exec": "执行方式",
@@ -213,12 +213,13 @@ window.__ModuleLoader__.load({
       "skills.emptyHint": "能力资产为空：在 {dir} 下建 <name>/SKILL.md，或在能力资产里新建一个。",
       "skills.noDesc": "（无描述）",
       "skills.selectAll": "全选",
-      "skills.customNote": "自定义技能写在自定义目录里，可改可删；保存时按勾选复制进本智能体的技能集。",
+      "skills.customNote": "自定义技能写在自定义目录里，可改可删；按技能集引用时，保存会把勾选的复制进本智能体的技能集。",
       "skills.groupCustom": "自定义技能",
       "skills.groupBuiltin": "内置技能",
-      "skills.builtinNote": "内置技能随安装提供、只读；保存时不复制，勾了还需要打开「包含内置技能目录」才生效。",
+      "skills.builtinNote": "内置技能随安装提供、只读；保存时不复制，作为只读根挂载，需要打开「同时挂载内置技能根」。",
       "skills.builtinEmpty": "这版安装没有检测到内置技能目录。",
       "skills.customEmpty": "自定义目录里还没有技能。",
+      "skills.allNote": "整库挂载下下面不生效：库里的技能全部可见，勾选只是留痕，方便以后切回按技能集引用。",
       "skills.badgeBuiltin": "内置",
       "skills.badgeReadonly": "只读",
       "stat.skills": " 技能",
@@ -236,7 +237,8 @@ window.__ModuleLoader__.load({
       "toast.savedUnregistered": "已保存，但未注册为 preset：{reason}",
       "toast.sessionStarted": "已用「{name}」开新会话",
       "tools.platformNA": "当前平台不适用",
-      "verdict.builtinNeedsRoots": "勾了 {n} 个内置技能，但没开「包含内置技能目录」，它们不会生效",
+      "verdict.builtinNeedsRoots": "勾了 {n} 个内置技能，但没开「同时挂载内置技能根」，它们不会生效",
+      "verdict.allIgnoresPicks": "整库挂载下 {n} 个勾选不生效：库里技能全部可见",
       "verdict.completeWarn": "完全接管系统提示词会抑制补充约束与其他指导",
       "verdict.criteriaMissing": "完成判据为空，模型会自己宣布完成",
       "verdict.dangerNever": "全权限 + 不审批，只适合一次性任务",
@@ -273,6 +275,7 @@ window.__ModuleLoader__.load({
       "min.inherit": "继承默认",
       "min.criteriaCount": "{n} 条",
       "min.capsCount": "{skills} 技能 · {tools} 工具",
+      "min.capsCountAll": "整库技能已挂载 · {tools} 工具",
       "min.toolsOnly": "{tools} 工具",
       "verdict.triggerNeedsPresent": "归档时机是「交付时」，但没开交付卡片工具",
       "error.bodyTooLarge": "请求体过大",
@@ -358,15 +361,15 @@ window.__ModuleLoader__.load({
       "field.guardHint": "Repeat-call reminders and timeout policy come from the host; checking means this agent must carry them.",
       "field.id": "id",
       "field.idHint": "Starts with a lowercase letter; it becomes the preset id, so do not change it later.",
-      "field.includeDefaultRoots": "Include built-in skill roots",
-      "field.includeDefaultRootsHint": "On makes the skills that ship with the install available; off mounts only this agent's skill pack.",
+      "field.builtinRoots": "Also mount built-in skill roots",
+      "field.builtinRootsHint": "Adds only the skills that ship with the install (dsh-doc, office, …); it never brings the capability-asset library back, and a built-in pick stays dormant while this is off.",
       "field.mcpMode": "Mount mode",
       "field.model": "Model",
       "field.modelFixed": "Fix the model for this agent",
       "field.modelFixedHint": "Off follows the profile default model, and switches when that default changes.",
       "field.name": "Name",
       "field.packDir": "Skill pack directory (created on save)",
-      "field.packDirHint": "Exported skills are copied to {path}; the preset customSkillDirs points there.",
+      "field.packDirHint": "Rebuilt from scratch on every save, so hand edits are overwritten; the preset customSkillDirs points at {path}.",
       "field.permission": "Permission preset",
       "field.permissionHint": "Maps to the profile permission-presets; the preset does not override them, to avoid fighting the global policy.",
       "field.planMode": "Plan first, execute after approval",
@@ -447,9 +450,9 @@ window.__ModuleLoader__.load({
       "opt.mcpSharedHint": "Uses the global mcp-manager mount: no extra connections, but the tools are visible to every agent.",
       "opt.push": "Commit and push",
       "opt.skillAll": "Mount the whole library",
-      "opt.skillAllHint": "Mounts the custom root of capability assets, so every skill is visible and cannot be trimmed per agent.",
+      "opt.skillAllHint": "Mounts the custom root of capability assets: every skill is visible and tracks the library live, while the pick list has no effect here.",
       "opt.skillPack": "Reference as a skill pack",
-      "opt.skillPackHint": "Mounts only the skill pack exported for this agent, so other library skills stay invisible; saving copies the selected custom skills in and only references built-in ones.",
+      "opt.skillPackHint": "Mounts only this agent's skill pack (a snapshot): picked custom skills are copied in and built-in skills ride along as read-only roots; no other library skill is visible.",
       "opt.triggerDeliver": "On delivery card",
       "opt.triggerRound": "End of each top-level round",
       "origin.builtin": "shipped with install",
@@ -463,7 +466,7 @@ window.__ModuleLoader__.load({
       "section.caps": "Skills and MCP are referenced from capability assets: skills are custom or built-in, and only custom MCP is picked here. Connectors authorized on the Plugins page are already global, so nothing is mounted per agent.",
       "caps.openAssets": "Open capability assets",
       "caps.skillsTitle": "Skills",
-      "caps.skillsHint": "Custom skills stay editable; built-in skills ship with the install and stay read-only, and picking one still needs “Include built-in skill roots”.",
+      "caps.skillsHint": "Custom skills stay editable; built-in skills ship with the install and stay read-only, and picking one still needs “Also mount built-in skill roots”.",
       "section.delivery": "Delivery",
       "section.deliveryHint": "Without this, results stay in the conversation.",
       "section.exec": "Execution",
@@ -484,12 +487,13 @@ window.__ModuleLoader__.load({
       "skills.emptyHint": "Capability assets are empty: create <name>/SKILL.md under {dir}, or add one there.",
       "skills.noDesc": "(no description)",
       "skills.selectAll": "Select all",
-      "skills.customNote": "Custom skills live in the custom directory and stay editable; saving copies the picked ones into this agent's skill pack.",
+      "skills.customNote": "Custom skills live in the custom directory and stay editable; a pack save copies the picked ones into this agent's skill pack.",
       "skills.groupCustom": "Custom skills",
       "skills.groupBuiltin": "Built-in skills",
-      "skills.builtinNote": "Built-in skills ship with the install and stay read-only; they are never copied, and picking one needs “Include built-in skill roots”.",
+      "skills.builtinNote": "Built-in skills ship with the install and stay read-only; they are never copied and ride along as read-only roots, which needs “Also mount built-in skill roots”.",
       "skills.builtinEmpty": "No built-in skill root was found in this installation.",
       "skills.customEmpty": "The custom directory has no skills yet.",
+      "skills.allNote": "Picks below do nothing under a library mount: every library skill is visible. Selections are kept so switching back to a pack restores them.",
       "skills.badgeBuiltin": "built-in",
       "skills.badgeReadonly": "read-only",
       "stat.skills": " skills",
@@ -507,7 +511,8 @@ window.__ModuleLoader__.load({
       "toast.savedUnregistered": "Saved but not registered as a preset: {reason}",
       "toast.sessionStarted": "Started a new session with \"{name}\"",
       "tools.platformNA": "Not available on this platform",
-      "verdict.builtinNeedsRoots": "{n} built-in skill(s) picked, but “Include built-in skill roots” is off, so they will not load",
+      "verdict.builtinNeedsRoots": "{n} built-in skill(s) picked, but “Also mount built-in skill roots” is off, so they will not load",
+      "verdict.allIgnoresPicks": "{n} pick(s) do nothing under a library mount: every library skill is already visible",
       "verdict.completeWarn": "Taking over the whole system prompt suppresses extra constraints and other guidance",
       "verdict.criteriaMissing": "Done criteria are empty, so the model will declare completion itself",
       "verdict.dangerNever": "Full access with no approval suits one-off tasks only",
@@ -544,6 +549,7 @@ window.__ModuleLoader__.load({
       "min.inherit": "inherits default",
       "min.criteriaCount": "{n} items",
       "min.capsCount": "{skills} skills · {tools} tools",
+      "min.capsCountAll": "whole library mounted · {tools} tools",
       "min.toolsOnly": "{tools} tools",
       "verdict.triggerNeedsPresent": "Archiving triggers on the delivery card, but that tool is off",
       "error.bodyTooLarge": "Request body too large",
@@ -612,7 +618,7 @@ window.__ModuleLoader__.load({
         order: 10,
         identity: { prefix: '', suffix: '', complete: false, goal: '', criteria: [''] },
         model: { fixed: false, provider: 'deepseek-account', model: 'deepseek-flash', reasoningEffort: 'inherit' },
-        skills: { enabled: true, mode: 'pack', ids: [], includeDefaultRoots: false },
+        skills: { enabled: true, mode: 'pack', ids: [], builtinRoots: false },
         mcp: { mode: 'shared', ids: [] },
         tools: ['pwsh', 'fs', 'fsSearch', 'web', 'document', 'present', 'askUser', 'jobs', 'subagent'],
         delivery: { notes: '', showDiff: true },
@@ -647,10 +653,14 @@ window.__ModuleLoader__.load({
       if (!String(agent.delivery.notes || '').trim()) add('warn', 'verdict.deliveryMissing', 'delivery');
       if (!(agent.tools || []).includes('present') && String(agent.delivery.notes || '').trim()) add('warn', 'verdict.presentOff', 'delivery');
       if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', 'verdict.skillPackEmpty', 'skills');
-      // Built-in skills are never copied into a pack, so without the default roots they never load.
-      if (agent.skills.enabled && agent.skills.mode === 'pack' && !agent.skills.includeDefaultRoots && Array.isArray(builtinIds)) {
+      // Built-in skills are never copied into a pack: they are mounted as read-only roots, so a pick
+      // only works when those roots are on. Say it instead of dropping the skill silently.
+      if (agent.skills.enabled && !agent.skills.builtinRoots && Array.isArray(builtinIds)) {
         const picked = (agent.skills.ids || []).filter(id => builtinIds.includes(id));
         if (picked.length > 0) add('warn', 'verdict.builtinNeedsRoots', 'skills', { n: picked.length });
+      }
+      if (agent.skills.enabled && agent.skills.mode === 'all' && agent.skills.ids.length > 0) {
+        add('info', 'verdict.allIgnoresPicks', 'skills', { n: agent.skills.ids.length });
       }
       if (!agent.skills.enabled && agent.skills.ids.length > 0) add('warn', 'verdict.skillOffButRefs', 'skills', { n: agent.skills.ids.length });
       if (agent.mcp.mode === 'dedicated' && agent.mcp.ids.length === 0) add('info', 'verdict.mcpEmpty', 'mcp');
@@ -662,7 +672,11 @@ window.__ModuleLoader__.load({
       if (agent.gates.permission === 'danger-full-access' && agent.gates.approval === 'never') add('warn', 'verdict.dangerNever', 'gates');
       if (!agent.gates.planMode && !agent.gates.guard) add('warn', 'verdict.noGate', 'gates');
 
-      const capability = (agent.tools || []).length + (agent.skills.enabled ? agent.skills.ids.length : 0);
+      // A library mount has the whole library available, so it counts as capability even with no picks.
+      const skillCount = !agent.skills.enabled
+        ? 0
+        : agent.skills.mode === 'all' ? Math.max(agent.skills.ids.length, 1) : agent.skills.ids.length;
+      const capability = (agent.tools || []).length + skillCount;
       const min = [
         { key: t('field.name'), label: t('field.name'), ok: Boolean(String(agent.name || '').trim()), tab: 'identity' },
         { key: t('field.role'), label: t('field.role'), ok: Boolean(String(agent.identity.prefix || '').trim()), tab: 'identity' },
@@ -1039,6 +1053,9 @@ window.__ModuleLoader__.load({
       const customSkillDir = (meta && meta.skillDirs && meta.skillDirs.custom) || '~/.dsh/skills';
       // Shared mode rides the global mcp-manager mount, so per-agent picks have no effect there.
       const mcpPickable = draft.mcp.mode === 'dedicated';
+      // A library mount exposes every library skill, so picks cannot trim anything: the picker is
+      // read-only there and says so, instead of letting the user tick boxes that do nothing.
+      const skillPickable = draft.skills.mode === 'pack';
       const originLabel = (origin) => {
         if (!origin) return '';
         if (origin === 'user-dsh') return t('origin.userDsh');
@@ -1529,21 +1546,26 @@ window.__ModuleLoader__.load({
                           hint: skills.length === 0
                             ? t('skills.emptyHint', { dir: customSkillDir })
                             : undefined,
-                          action: h(
-                            'span',
-                            { className: 'ags-label-links' },
-                            h('button', {
-                              type: 'button',
-                              className: 'ags-label-link',
-                              onClick: () => patchSection('skills', { ids: skills.map(item => item.id) }),
-                            }, t('skills.selectAll')),
-                            h('button', {
-                              type: 'button',
-                              className: 'ags-label-link',
-                              onClick: () => patchSection('skills', { ids: [] }),
-                            }, t('skills.clear')),
-                          ),
+                          action: skillPickable
+                            ? h(
+                              'span',
+                              { className: 'ags-label-links' },
+                              h('button', {
+                                type: 'button',
+                                className: 'ags-label-link',
+                                onClick: () => patchSection('skills', { ids: skills.map(item => item.id) }),
+                              }, t('skills.selectAll')),
+                              h('button', {
+                                type: 'button',
+                                className: 'ags-label-link',
+                                onClick: () => patchSection('skills', { ids: [] }),
+                              }, t('skills.clear')),
+                            )
+                            : undefined,
                         },
+                        skillPickable
+                          ? null
+                          : h('div', { className: 'ags-inline-note' }, t('skills.allNote')),
                         h(
                           'div',
                           { className: 'ags-pick-groups' },
@@ -1555,7 +1577,8 @@ window.__ModuleLoader__.load({
                             t('skills.customEmpty'),
                             skill => pickCard({
                               key: skill.id,
-                              on: draft.skills.ids.includes(skill.id),
+                              on: skillPickable && draft.skills.ids.includes(skill.id),
+                              disabled: !skillPickable,
                               name: skill.name,
                               code: skill.id,
                               desc: skill.description || t('skills.noDesc'),
@@ -1571,7 +1594,8 @@ window.__ModuleLoader__.load({
                             t('skills.builtinEmpty'),
                             skill => pickCard({
                               key: skill.id,
-                              on: draft.skills.ids.includes(skill.id),
+                              on: skillPickable && draft.skills.ids.includes(skill.id),
+                              disabled: !skillPickable,
                               name: skill.name,
                               code: skill.id,
                               tag: t('skills.badgeBuiltin'),
@@ -1595,10 +1619,10 @@ window.__ModuleLoader__.load({
                         )
                         : null,
                       h(SwitchRow, {
-                        checked: draft.skills.includeDefaultRoots,
-                        onChange: value => patchSection('skills', { includeDefaultRoots: value }),
-                        title: t('field.includeDefaultRoots'),
-                        hint: t('field.includeDefaultRootsHint'),
+                        checked: draft.skills.builtinRoots,
+                        onChange: value => patchSection('skills', { builtinRoots: value }),
+                        title: t('field.builtinRoots'),
+                        hint: t('field.builtinRootsHint'),
                       }),
                     )
                     : null,
