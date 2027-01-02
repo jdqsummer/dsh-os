@@ -40,16 +40,17 @@
 与 `@local/dsh-skill-library` 完全同源，页面不另造一份清单：
 
 - **自定义技能**：只扫 `$DSH_HOME/skills`（默认 `~/.dsh/skills`），origin `user-dsh`，可改可删；按技能集引用时，保存把勾选的复制进本智能体的技能集目录
-- **内置技能**：随安装提供，只读。根依次为 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills`、`packages/skill/skill-office/assets`；每个根都做存在性检查。它们**不复制进技能集**，而是由 `skills.builtinRoots` 打开后拼进 `customSkillDirs` 作为只读根
+- **内置技能**：随安装提供，只读。根依次为 `$DSH_BUNDLED_SKILL_DIR`、`@deepseek-ai/dsh-agent-preset/skills`、`@deepseek-ai/dsh-skill-office/assets`，源码 checkout 下再补 `packages/preset/agent-preset/skills`、`packages/skill/skill-office/assets`；每个根都做存在性检查。它们**不复制进技能集**，而是**无条件**拼进 `customSkillDirs` 作为只读根：编辑器只展示、不给勾选，也没有任何开关——挂载与否不由用户决定
 - **插件装的能力不进这里**：插件运行时注册的技能（`dsh-cua`、连接器入口技能等）与连接器 MCP 都随插件全局生效，编辑器既不列也不挂；要装、要授权就去插件页
 - **自定义 MCP**：`mcp-manager` 的 `configured: true` 条目，可以在「仅本智能体」模式下用 `mcp-client` 行单独挂载
 - **插件提供的 MCP 已从本页移除**：代码里仍是 `kind: 'builtin'`（`configured: false` 的插件注册项），但编辑器不渲染任何行，也不再有跳插件页的入口卡——连接器授权后对所有智能体全局可见，智能体里没有可配的东西。宿主仍保留名单校验：专属模式下若历史文档里残留这些名字，保存直接拒绝（`error.mcpBuiltinDedicated`），不会静默存成一份更短的清单
 
 ### 两种引用方式
 
-- **按技能集引用**（`mode: 'pack'`，默认）：`customSkillDirs = [~/.dsh/skill-packs/<id>]`（`builtinRoots` 打开时再追加内置根）。勾选的自定义技能在保存时复制进去，智能体只看到这个目录里的技能——这是按智能体裁剪能力的唯一路径
-- **整库挂载**（`mode: 'all'`）：`customSkillDirs = [$DSH_HOME/skills]`，实时读库本体。勾选名单不参与挂载：页面把卡片置灰并说明「勾选不生效」，保存时仍保留名单，方便以后切回技能集
+- **按技能集引用**（`mode: 'pack'`，默认）：`customSkillDirs = [~/.dsh/skill-packs/<id>, …内置根]`。勾选的自定义技能在保存时复制进去，智能体只看到这个目录里的技能加随安装提供的内置技能——这是按智能体裁剪能力的唯一路径
+- **整库挂载**（`mode: 'all'`）：`customSkillDirs = [$DSH_HOME/skills, …内置根]`，实时读库本体。勾选名单不参与挂载：页面把卡片置灰并说明「勾选不生效」，保存时仍保留名单，方便以后切回技能集
 - 两种模式在 preset 里都写 `includeDefaultRoots: false`。那个字段会同时把工作区项目根、`$DSH_HOME/skills`、`~/.agents/skills` 挂回来，等于取消裁剪；内置根改走 `customSkillDirs` 追加，一个字段只表达一件事
+- 为什么内置技能不做成可配：唯一能给内置根单独开口子的手段就是 `includeDefaultRoots`，可它连库一起挂回来，裁剪当场失效；关掉又让智能体丢掉安装自带的能力，而用户在界面上看不出差别。三个只读技能的目录条目成本远低于一个讲不清的开关
 - 技能集是派生物：每次保存整目录重建，手写改动会丢；库里的技能更新也不会自动进技能集，要重新保存才同步
 
 配置里仍保留可选的 `skillRoots`（额外根，origin 标 `custom-root`），但不硬编码任何目录。
@@ -72,7 +73,7 @@
 
 - **身份**：名称、标识、用途说明、类别、标签 + 角色与边界（`dsh-persona.prefix`）、补充约束（`suffix`）、完全接管、模型（默认继承会话选择）
 - **任务**：目标陈述、完成判据。**这两项会被编进 `persona.prefix`**——preset 定义里没有单独的"门禁"字段，写进 persona 是让判据真正约束运行的唯一可靠位置
-- **技能与工具**：技能与 MCP 两个 panel 的头各带一个入口链接（`caps.openAssets` / `mcp.openAssets`），点了走 `ctx.layout.selectPanel('skills.library')` 跳到能力资产页——本页只挑不建。技能列表按「自定义技能 / 内置技能」两组呈现，卡片标注来源目录；MCP 列表只剩「自定义 MCP」一组，插件带来的连接器授权后对所有智能体全局生效，编辑器不列也不要求挂载。工具段注明勾选只插入插件行，MCP 工具要等服务器挂载后才出现。技能走 `skill-filesystem`（`customSkillDirs` 是技能集目录或库根，内置根按 `skills.builtinRoots` 追加，`includeDefaultRoots` 恒 `false`）；整库挂载时技能卡片置灰并说明勾选不生效；MCP 分「共享全局 / 仅本智能体」；工具勾选按当前平台过滤（Windows 下 `dsh-tool-bash` 会被丢掉）
+- **技能与工具**：技能与 MCP 两个 panel 的头各带一个入口链接（`caps.openAssets` / `mcp.openAssets`），点了走 `ctx.layout.selectPanel('skills.library')` 跳到能力资产页——本页只挑不建。技能列表按「自定义技能 / 内置技能」两组呈现，前者可勾选、卡片标注来源目录，后者恒挂载、只作展示不给勾选；MCP 列表只剩「自定义 MCP」一组，插件带来的连接器授权后对所有智能体全局生效，编辑器不列也不要求挂载。工具段注明勾选只插入插件行，MCP 工具要等服务器挂载后才出现。技能走 `skill-filesystem`（`customSkillDirs` 是技能集目录或库根，内置根恒定追加，`includeDefaultRoots` 恒 `false`）；整库挂载时自定义技能卡片置灰并说明勾选不生效；MCP 分「共享全局 / 仅本智能体」；工具勾选按当前平台过滤（Windows 下 `dsh-tool-bash` 会被丢掉）
 - **产物与门禁**：交付说明（也进 persona）、改动留痕、Git 归档（repo/分支/子目录/提交模板/推送策略/触发时机）、门禁（权限档、审批、计划模式、任务清单、目标驱动、循环卫生、压缩阈值、进度可见）
 
 ## 校验口径
@@ -94,7 +95,7 @@
 
 - preset 注册成功不等于装配成功：`register()` 内部会 catch 挂载失败并置 `broken`，所以保存后回读 `list()` 的 `broken` 判断是否真的可用
 - 注册表没有 YAML 写回接口，本插件只在运行时注册，不改 `cordis.patch.yml`
-- 技能集是复制而非引用，能力资产页里更新技能后需要重新保存一次智能体才会同步；内置技能永远不复制，勾了内置技能就必须同时打开「包含内置技能目录」，否则校验会给 `verdict.builtinNeedsRoots` 提示
+- 技能集是复制而非引用，能力资产页里更新技能后需要重新保存一次智能体才会同步；内置技能永远不复制也不可配，每个智能体都带，不在裁剪范围内
 - 「产物与门禁」里的 Git 归档目前只落文档，独立归档插件 `@local/dsh-deliverable-git` 尚未实现，所以填了也不会自动提交
 - `dsh web` 刚加载的那几秒里前端任何 `/api` 请求都会失败（DSH 自己的 `agentPresets/list` 也会报 `Failed to fetch`），所以列表用 0.7s→6s 的退避重试
 - 「用它开始」会真正带着这个智能体开会话，前提是**先退出插件面板再 `startSession`**：`ctx.layout.selectPanel(null)` 会中止所有待进行的导航，如果放在 `startSession` 之后调用，会把刚发起、仍在 await 的那次会话导航一起取消，表现为「点了没反应」且没有任何提示

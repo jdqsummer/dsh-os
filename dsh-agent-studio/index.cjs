@@ -87,6 +87,25 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+/** Recreating a directory immediately after deleting it is not reliable on Windows: the removal is
+ * still being finalised, or an anti-virus scan is holding the name, and `mkdir` answers EPERM/EBUSY.
+ * The skill pack is deleted and rebuilt on every save, so it walks straight into that race. */
+function ensureDirRetry(dir) {
+  const wait = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  let last;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      ensureDir(dir);
+      return;
+    } catch (error) {
+      last = error;
+      if (error && error.code !== 'EPERM' && error.code !== 'EBUSY' && error.code !== 'EACCES') throw error;
+      wait(120 * (attempt + 1));
+    }
+  }
+  throw last;
+}
+
 function readJson(file, fallback) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -155,7 +174,6 @@ function emptyAgent(overrides = {}) {
       enabled: true,
       mode: 'pack',
       ids: [],
-      builtinRoots: false,
     },
     mcp: {
       mode: 'shared',
@@ -230,11 +248,10 @@ function normalizeAgent(raw) {
     skills: {
       enabled: asBool(skills.enabled, true),
       mode: skills.mode === 'all' ? 'all' : 'pack',
+      // Only custom skill ids are meaningful here. Shipped skills are mounted as a root on their own
+      // and never copied, so `builtinRoots` (and the older `includeDefaultRoots`) has no user-facing
+      // meaning any more: old documents are read for their pick list only, and nothing is lost.
       ids: asArray(skills.ids),
-      // `includeDefaultRoots` used to mean "also mount the project and user roots", which silently
-      // defeated any pack trimming. It now means exactly one thing: add the shipped skill roots.
-      // Documents written before that change are read as true so nobody loses built-in skills.
-      builtinRoots: asBool(skills.builtinRoots, skills.includeDefaultRoots === true),
     },
     mcp: {
       mode: mcp.mode === 'dedicated' ? 'dedicated' : 'shared',
@@ -289,7 +306,7 @@ const TAB_OF = {
   gates: 'out',
 };
 
-function check(agent, otherIds, builtinSkillIds) {
+function check(agent, otherIds) {
   const issues = [];
   const add = (level, text, key, params) => issues.push({ level, text, key, params, tab: TAB_OF[key] || 'out' });
 
@@ -304,13 +321,9 @@ function check(agent, otherIds, builtinSkillIds) {
 
   if (!agent.delivery.notes.trim()) add('warn', 'verdict.deliveryMissing', 'delivery');
   if (!agent.tools.includes('present') && agent.delivery.notes.trim()) add('warn', 'verdict.presentOff', 'delivery');
-  if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', 'verdict.skillPackEmpty', 'skills');
-  // Shipped skills are never copied into the pack: they are mounted as extra roots, so a pick only
-  // works when those roots are on. Say it out loud instead of dropping the skill from the agent.
-  if (agent.skills.enabled && !agent.skills.builtinRoots && Array.isArray(builtinSkillIds)) {
-    const picked = agent.skills.ids.filter(id => builtinSkillIds.includes(id));
-    if (picked.length > 0) add('warn', 'verdict.builtinNeedsRoots', 'skills', { n: picked.length });
-  }
+  // Built-in skills come along on their own, so an empty pick list is a statement about custom
+  // skills only. Say that instead of implying the agent has no skills at all.
+  if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('info', 'verdict.skillPackEmpty', 'skills');
   if (agent.skills.enabled && agent.skills.mode === 'all' && agent.skills.ids.length > 0) {
     add('info', 'verdict.allIgnoresPicks', 'skills', { n: agent.skills.ids.length });
   }
@@ -377,14 +390,26 @@ function toolRow(key) {
 
 function skillDirsFor(agent) {
   // `customSkillDirs` is the only knob that expresses "these directories and nothing else": a pack
-  // mounts its own snapshot, a library mount points at the custom root. Shipped roots are appended
-  // as extra custom roots instead of turning on `includeDefaultRoots`, because that flag would also
-  // drag the project and user roots back in and cancel the trimming the whole split exists for.
+  // mounts its own snapshot, a library mount points at the custom root.
+  //
+  // The shipped roots are always appended — never gated on a user switch. Mounting them through
+  // `includeDefaultRoots` would also drag the project and user roots back in and cancel the trimming,
+  // and a dedicated switch asked the user to reason about a plugin-level detail they cannot observe:
+  // either way the agent ends up with skills it did not ask for, or silently misses the ones it did.
+  // Three read-only skills cost a few directory lines per session, which is the cheaper mistake.
   const dirs = [agent.skills.mode === 'pack' ? packDirOf(agent.id) : path.join(dshHome(), 'skills')];
-  if (agent.skills.builtinRoots) {
-    for (const root of builtinSkillRoots()) dirs.push(root.dir);
-  }
+  for (const root of builtinSkillRoots()) dirs.push(root.dir);
   return dirs;
+}
+
+/** Drop shipped-skill ids from a pick list. They are mounted as a root anyway, so keeping them in
+ * `skills.ids` would claim a copy that never happens and inflate the capability count. */
+function withCustomPicks(agent, builtinIds) {
+  const ids = agent.skills.ids;
+  if (!Array.isArray(builtinIds) || builtinIds.length === 0 || ids.length === 0) return agent;
+  const kept = ids.filter(id => !builtinIds.includes(id));
+  if (kept.length === ids.length) return agent;
+  return { ...agent, skills: { ...agent.skills, ids: kept } };
 }
 
 function mcpEntryOf(manager, name) {
@@ -633,13 +658,13 @@ function readFileText(file) {
 }
 
 /** Materialise the chosen skills into this agent's skill pack so `customSkillDirs` can point at it.
- * Shipped skills are never copied: they stay read-only in their install roots and are mounted as
- * extra custom roots via `skills.builtinRoots`, so a pack never grows a stale duplicate. */
+ * Shipped skills are never copied: they stay read-only in their install roots and are always mounted
+ * as extra custom roots, so a pack never grows a stale duplicate. */
 function exportSkillPack(agent, library) {
   if (!agent.skills.enabled || agent.skills.mode !== 'pack') return { exported: 0, dir: undefined, builtin: [] };
   const dir = packDirOf(agent.id);
-  fs.rmSync(dir, { recursive: true, force: true });
-  ensureDir(dir);
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  ensureDirRetry(dir);
   let exported = 0;
   const missing = [];
   const builtin = [];
@@ -816,10 +841,11 @@ function apply(ctx, config = {}) {
     const presets = await presetRows();
     const presetById = new Map(presets.map(row => [row.id, row]));
     const items = agents.map((agent) => {
-      const verdict = check(agent, ids.filter(id => id !== agent.id), builtinIds);
+      const clean = withCustomPicks(agent, builtinIds);
+      const verdict = check(clean, ids.filter(id => id !== agent.id));
       const preset = presetById.get(agent.id);
       return {
-        ...agent,
+        ...clean,
         ready: verdict.ready,
         issues: verdict.issues,
         min: verdict.min,
@@ -875,12 +901,12 @@ function apply(ctx, config = {}) {
   }
 
   async function save(payload) {
-    const incoming = normalizeAgent(payload && payload.agent ? payload.agent : payload);
+    const skills = library();
+    const incoming = withCustomPicks(normalizeAgent(payload && payload.agent ? payload.agent : payload), builtinSkillIdsOf(skills));
     incoming.updatedAt = nowIso();
     if (!incoming.createdAt) incoming.createdAt = incoming.updatedAt;
     const ids = listDocs().map(agent => agent.id).filter(id => id !== incoming.id);
-    const skills = library();
-    const verdict = check(incoming, ids, builtinSkillIdsOf(skills));
+    const verdict = check(incoming, ids);
     if (verdict.errors.length > 0) {
       return { ok: false, error: 'error.minIncomplete', issues: verdict.issues, min: verdict.min, tab: verdict.errors[0].tab };
     }
@@ -981,7 +1007,8 @@ function apply(ctx, config = {}) {
             const agent = listDocs().find(item => item.id === id);
             if (!agent) return send(res, 404, { ok: false, error: 'error.agentNotFound' });
             const ids = listDocs().map(item => item.id).filter(id => id !== agent.id);
-            return send(res, 200, { ok: true, agent, ...check(agent, ids, builtinSkillIdsOf(library())) });
+            const view = withCustomPicks(agent, builtinSkillIdsOf(library()));
+            return send(res, 200, { ok: true, agent: view, ...check(view, ids) });
           }
           if (route === '/save' && req.method === 'POST') {
             const body = await readBody(req);

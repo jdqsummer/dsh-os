@@ -87,8 +87,6 @@ window.__ModuleLoader__.load({
       "field.guardHint": "重复调用提醒与超时策略由宿主提供；勾选表示这个智能体必须带它。",
       "field.id": "标识 id",
       "field.idHint": "小写字母开头，注册为 preset 后就是它的身份，创建后不要改。",
-      "field.builtinRoots": "同时挂载内置技能根",
-      "field.builtinRootsHint": "只补随安装提供的内置技能（如 dsh-doc、office），不会把能力资产库整库带回来；勾了内置技能却关着这项，它就挂不上。",
       "field.mcpMode": "挂载方式",
       "field.model": "模型",
       "field.modelFixed": "为这个智能体固定模型",
@@ -178,7 +176,7 @@ window.__ModuleLoader__.load({
       "opt.skillAll": "整库挂载",
       "opt.skillAllHint": "直接挂能力资产的自定义根，库里所有技能实时可见、跟着库更新走；勾选名单在这里不生效。",
       "opt.skillPack": "按技能集引用",
-      "opt.skillPackHint": "只挂本智能体的技能集目录（快照）：勾选的自定义技能复制进去，内置技能作为只读根另行挂载；库里其他技能一概看不到。",
+      "opt.skillPackHint": "只挂本智能体的技能集目录（快照）：勾选的自定义技能复制进去；内置技能随安装恒可用，不复制；库里其他自定义技能一概看不到。",
       "opt.triggerDeliver": "调用交付卡片时",
       "opt.triggerRound": "每个顶层轮次结束",
       "origin.builtin": "安装内置",
@@ -192,7 +190,7 @@ window.__ModuleLoader__.load({
       "section.caps": "技能与 MCP 都从能力资产引用：技能分自定义与内置，MCP 只挑自定义的；插件带来的连接器在插件页配好即全局可用，这里不用挂。",
       "caps.openAssets": "去能力资产管理",
       "caps.skillsTitle": "技能",
-      "caps.skillsHint": "自定义技能可改可删；内置技能随安装提供、只读，勾选后仍需打开「同时挂载内置技能根」才生效。",
+      "caps.skillsHint": "自定义技能可改可删，按需勾选；内置技能随安装提供、只读，恒可用，既不用勾也不用额外开关。",
       "section.delivery": "交付",
       "section.deliveryHint": "不写清楚，结果只留在对话里。",
       "section.exec": "执行方式",
@@ -216,7 +214,7 @@ window.__ModuleLoader__.load({
       "skills.customNote": "自定义技能写在自定义目录里，可改可删；按技能集引用时，保存会把勾选的复制进本智能体的技能集。",
       "skills.groupCustom": "自定义技能",
       "skills.groupBuiltin": "内置技能",
-      "skills.builtinNote": "内置技能随安装提供、只读；保存时不复制，作为只读根挂载，需要打开「同时挂载内置技能根」。",
+      "skills.builtinNote": "随安装提供、只读、恒可用：不复制进技能集，也不用勾选，列在这里只表示它对所有智能体都已生效。",
       "skills.builtinEmpty": "这版安装没有检测到内置技能目录。",
       "skills.customEmpty": "自定义目录里还没有技能。",
       "skills.allNote": "整库挂载下下面不生效：库里的技能全部可见，勾选只是留痕，方便以后切回按技能集引用。",
@@ -237,7 +235,6 @@ window.__ModuleLoader__.load({
       "toast.savedUnregistered": "已保存，但未注册为 preset：{reason}",
       "toast.sessionStarted": "已用「{name}」开新会话",
       "tools.platformNA": "当前平台不适用",
-      "verdict.builtinNeedsRoots": "勾了 {n} 个内置技能，但没开「同时挂载内置技能根」，它们不会生效",
       "verdict.allIgnoresPicks": "整库挂载下 {n} 个勾选不生效：库里技能全部可见",
       "verdict.completeWarn": "完全接管系统提示词会抑制补充约束与其他指导",
       "verdict.criteriaMissing": "完成判据为空，模型会自己宣布完成",
@@ -255,7 +252,7 @@ window.__ModuleLoader__.load({
       "verdict.presentOff": "写了交付说明但没开「交付卡片」",
       "verdict.roleMissing": "角色与边界为空，它不知道自己要做什么",
       "verdict.skillOffButRefs": "已关闭技能调用，但还引用着 {n} 个技能",
-      "verdict.skillPackEmpty": "按技能集引用但一个技能都没选",
+      "verdict.skillPackEmpty": "没勾自定义技能：这个智能体只会用到随安装提供的内置技能",
       "verdict.toolsMissing": "没有勾选任何内置工具",
       "tool.fs": "文件读写",
       "tool.fsSearch": "文件检索",
@@ -361,8 +358,6 @@ window.__ModuleLoader__.load({
       "field.guardHint": "Repeat-call reminders and timeout policy come from the host; checking means this agent must carry them.",
       "field.id": "id",
       "field.idHint": "Starts with a lowercase letter; it becomes the preset id, so do not change it later.",
-      "field.builtinRoots": "Also mount built-in skill roots",
-      "field.builtinRootsHint": "Adds only the skills that ship with the install (dsh-doc, office, …); it never brings the capability-asset library back, and a built-in pick stays dormant while this is off.",
       "field.mcpMode": "Mount mode",
       "field.model": "Model",
       "field.modelFixed": "Fix the model for this agent",
@@ -452,7 +447,7 @@ window.__ModuleLoader__.load({
       "opt.skillAll": "Mount the whole library",
       "opt.skillAllHint": "Mounts the custom root of capability assets: every skill is visible and tracks the library live, while the pick list has no effect here.",
       "opt.skillPack": "Reference as a skill pack",
-      "opt.skillPackHint": "Mounts only this agent's skill pack (a snapshot): picked custom skills are copied in and built-in skills ride along as read-only roots; no other library skill is visible.",
+      "opt.skillPackHint": "Mounts only this agent's skill pack (a snapshot): picked custom skills are copied in, built-in skills ride along as always-available, and no other library skill is visible.",
       "opt.triggerDeliver": "On delivery card",
       "opt.triggerRound": "End of each top-level round",
       "origin.builtin": "shipped with install",
@@ -466,7 +461,7 @@ window.__ModuleLoader__.load({
       "section.caps": "Skills and MCP are referenced from capability assets: skills are custom or built-in, and only custom MCP is picked here. Connectors authorized on the Plugins page are already global, so nothing is mounted per agent.",
       "caps.openAssets": "Open capability assets",
       "caps.skillsTitle": "Skills",
-      "caps.skillsHint": "Custom skills stay editable; built-in skills ship with the install and stay read-only, and picking one still needs “Also mount built-in skill roots”.",
+      "caps.skillsHint": "Custom skills stay editable and get picked per agent; built-in skills ship with the install, stay read-only, and are always available — no pick, no extra switch.",
       "section.delivery": "Delivery",
       "section.deliveryHint": "Without this, results stay in the conversation.",
       "section.exec": "Execution",
@@ -490,7 +485,7 @@ window.__ModuleLoader__.load({
       "skills.customNote": "Custom skills live in the custom directory and stay editable; a pack save copies the picked ones into this agent's skill pack.",
       "skills.groupCustom": "Custom skills",
       "skills.groupBuiltin": "Built-in skills",
-      "skills.builtinNote": "Built-in skills ship with the install and stay read-only; they are never copied and ride along as read-only roots, which needs “Also mount built-in skill roots”.",
+      "skills.builtinNote": "Ships with the install, read-only, always available: never copied into a pack and nothing to tick — listed here only to show it already applies to every agent.",
       "skills.builtinEmpty": "No built-in skill root was found in this installation.",
       "skills.customEmpty": "The custom directory has no skills yet.",
       "skills.allNote": "Picks below do nothing under a library mount: every library skill is visible. Selections are kept so switching back to a pack restores them.",
@@ -511,7 +506,6 @@ window.__ModuleLoader__.load({
       "toast.savedUnregistered": "Saved but not registered as a preset: {reason}",
       "toast.sessionStarted": "Started a new session with \"{name}\"",
       "tools.platformNA": "Not available on this platform",
-      "verdict.builtinNeedsRoots": "{n} built-in skill(s) picked, but “Also mount built-in skill roots” is off, so they will not load",
       "verdict.allIgnoresPicks": "{n} pick(s) do nothing under a library mount: every library skill is already visible",
       "verdict.completeWarn": "Taking over the whole system prompt suppresses extra constraints and other guidance",
       "verdict.criteriaMissing": "Done criteria are empty, so the model will declare completion itself",
@@ -529,7 +523,7 @@ window.__ModuleLoader__.load({
       "verdict.presentOff": "Delivery notes exist but the delivery card tool is off, so results cannot become cards",
       "verdict.roleMissing": "Role and boundaries are empty, so it does not know what to do",
       "verdict.skillOffButRefs": "Skill calls are off but {n} skills are still referenced",
-      "verdict.skillPackEmpty": "Skills are referenced as a pack but none is selected",
+      "verdict.skillPackEmpty": "No custom skill picked: this agent only uses the skills that ship with the install",
       "verdict.toolsMissing": "No built-in tool is selected",
       "tool.fs": "Files",
       "tool.fsSearch": "File search",
@@ -618,7 +612,7 @@ window.__ModuleLoader__.load({
         order: 10,
         identity: { prefix: '', suffix: '', complete: false, goal: '', criteria: [''] },
         model: { fixed: false, provider: 'deepseek-account', model: 'deepseek-flash', reasoningEffort: 'inherit' },
-        skills: { enabled: true, mode: 'pack', ids: [], builtinRoots: false },
+        skills: { enabled: true, mode: 'pack', ids: [] },
         mcp: { mode: 'shared', ids: [] },
         tools: ['pwsh', 'fs', 'fsSearch', 'web', 'document', 'present', 'askUser', 'jobs', 'subagent'],
         delivery: { notes: '', showDiff: true },
@@ -638,7 +632,7 @@ window.__ModuleLoader__.load({
 
     /* ───────────── client-side verdict (mirrors the host contract) ───────────── */
 
-    function verdictOf(agent, otherIds, builtinIds) {
+    function verdictOf(agent, otherIds) {
       const issues = [];
       const add = (level, key, field, params) => issues.push({ level, key, params, tab: TAB_OF_ISSUE[field] || 'out' });
       const criteria = (agent.identity.criteria || []).map(item => String(item || '').trim()).filter(Boolean);
@@ -652,13 +646,8 @@ window.__ModuleLoader__.load({
 
       if (!String(agent.delivery.notes || '').trim()) add('warn', 'verdict.deliveryMissing', 'delivery');
       if (!(agent.tools || []).includes('present') && String(agent.delivery.notes || '').trim()) add('warn', 'verdict.presentOff', 'delivery');
-      if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('warn', 'verdict.skillPackEmpty', 'skills');
-      // Built-in skills are never copied into a pack: they are mounted as read-only roots, so a pick
-      // only works when those roots are on. Say it instead of dropping the skill silently.
-      if (agent.skills.enabled && !agent.skills.builtinRoots && Array.isArray(builtinIds)) {
-        const picked = (agent.skills.ids || []).filter(id => builtinIds.includes(id));
-        if (picked.length > 0) add('warn', 'verdict.builtinNeedsRoots', 'skills', { n: picked.length });
-      }
+      // Built-in skills always ride along, so an empty pick list only speaks about custom skills.
+      if (agent.skills.enabled && agent.skills.mode === 'pack' && agent.skills.ids.length === 0) add('info', 'verdict.skillPackEmpty', 'skills');
       if (agent.skills.enabled && agent.skills.mode === 'all' && agent.skills.ids.length > 0) {
         add('info', 'verdict.allIgnoresPicks', 'skills', { n: agent.skills.ids.length });
       }
@@ -1018,10 +1007,7 @@ window.__ModuleLoader__.load({
       draft, setDraft, meta, others, savedAt, busy, banner, onCloseBanner, tab, setTab, onBack, onSave,
       onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote, openCapabilities,
     }) {
-      const builtinSkillIds = ((meta && meta.skills) || [])
-        .filter(item => item.source === 'builtin')
-        .map(item => item.id);
-      const verdict = verdictOf(draft, others, builtinSkillIds);
+      const verdict = verdictOf(draft, others);
       const done = verdict.min.filter(item => item.ok).length;
       const errorTabs = {};
       for (const issue of banner && banner.issues ? banner.issues : []) {
@@ -1073,9 +1059,10 @@ window.__ModuleLoader__.load({
           className: 'ags-pick',
           'data-on': item.on ? 'true' : 'false',
           'data-off': item.disabled ? 'true' : 'false',
+          'data-static': item.static ? 'true' : 'false',
           disabled: item.disabled ? true : undefined,
           title: item.locked || undefined,
-          onClick: item.disabled ? undefined : item.onClick,
+          onClick: item.disabled || item.static ? undefined : item.onClick,
         },
         h('span', { className: 'ags-pick-check', 'aria-hidden': true }, item.on ? '✓' : ''),
         h(
@@ -1594,14 +1581,15 @@ window.__ModuleLoader__.load({
                             t('skills.builtinEmpty'),
                             skill => pickCard({
                               key: skill.id,
-                              on: skillPickable && draft.skills.ids.includes(skill.id),
-                              disabled: !skillPickable,
+                              // Shipped skills are mounted whatever the mode is, so the card states
+                              // that instead of inviting a tick that would change nothing.
+                              on: true,
+                              static: true,
                               name: skill.name,
                               code: skill.id,
                               tag: t('skills.badgeBuiltin'),
                               desc: skill.description || t('skills.noDesc'),
                               origin: originLabel(skill.origin),
-                              onClick: () => skillToggle(skill.id),
                             }),
                           ),
                         ),
@@ -1618,12 +1606,6 @@ window.__ModuleLoader__.load({
                           h('div', { className: 'ags-path' }, `${(meta && meta.packRoot) || '~/.dsh/skill-packs'}\\${draft.id || '<id>'}`),
                         )
                         : null,
-                      h(SwitchRow, {
-                        checked: draft.skills.builtinRoots,
-                        onChange: value => patchSection('skills', { builtinRoots: value }),
-                        title: t('field.builtinRoots'),
-                        hint: t('field.builtinRootsHint'),
-                      }),
                     )
                     : null,
                 ),
@@ -2332,6 +2314,9 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
 .ags-pick-origin { font-size: 10px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); opacity: .85; }
 .ags-pick[data-off="true"] { cursor: not-allowed; opacity: .55; }
 .ags-pick[data-off="true"]:hover { border-color: var(--dsw-alias-border-l3); }
+.ags-pick[data-static="true"] { cursor: default; }
+.ags-pick[data-static="true"]:hover { border-color: var(--dsw-alias-border-l3); }
+.ags-pick[data-static="true"][data-on="true"]:hover { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent); }
 .ags-inline-note { margin: 8px 0 10px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-1); font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 
 .ags-path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; padding: 8px 10px; border-radius: 9px; border: 1px dashed var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-secondary); word-break: break-all; }
