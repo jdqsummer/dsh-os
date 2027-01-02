@@ -153,10 +153,10 @@ window.__ModuleLoader__.load({
       "list.view": "查看智能体 →",
       "mcp.configured": " · 已配置",
       "mcp.empty": "mcp-manager 里还没有登记服务器。",
-      "mcp.groupBuiltin": "内置 MCP",
+      "mcp.groupBuiltin": "插件提供的 MCP",
       "mcp.groupCustom": "自定义 MCP",
-      "mcp.builtinNote": "内置 MCP 由连接器插件注册，配置与授权都在插件页完成，这里不逐条列出。",
-      "mcp.builtinEntryTitle": "内置 MCP 由连接器插件提供",
+      "mcp.builtinNote": "由连接器插件注册，配置、授权与启停都在插件页完成；本页只给入口，不逐条列出。",
+      "mcp.builtinEntryTitle": "插件带来的 MCP 在插件页配置",
       "mcp.builtinEntryDesc": "已登记 {n} 个内置服务：{names}。授权、启停与账号统一在插件页的「连接器」分组里完成，本页不提供单独挂载。",
       "mcp.builtinEntryEmpty": "本机还没有插件注册内置 MCP。到插件页的「连接器」分组安装 Notion、腾讯文档这类连接器并完成授权即可。",
       "mcp.builtinEntryAction": "去插件页配置",
@@ -164,6 +164,7 @@ window.__ModuleLoader__.load({
       "mcp.builtinLocked": "内置 MCP 归属插件，不能单独挂到本智能体",
       "mcp.customEmpty": "自定义 MCP 还没有登记。",
       "mcp.customEmptyHint": "到能力资产的 MCP 页新建一个，这里会同步出现。",
+      "mcp.openAssets": "去能力资产配置",
       "mcp.sharedNoPick": "共享全局时沿用 mcp-manager 的挂载，下面的选择只在「仅本智能体」时生效。",
       "mcp.status": "状态 {status}{configured}",
       "min.capability": "能力",
@@ -196,7 +197,10 @@ window.__ModuleLoader__.load({
       "page.title": "智能体",
       "section.archive": "归档",
       "section.archiveHint": "不开归档，产物只留在本地工作区。",
-      "section.caps": "技能与 MCP 都从能力资产引用，这里不新建。",
+      "section.caps": "技能与 MCP 都从能力资产引用：技能分自定义与内置，MCP 分自定义与插件提供，这里只挑不建。",
+      "caps.openAssets": "去能力资产管理",
+      "caps.skillsTitle": "技能",
+      "caps.skillsHint": "自定义技能可改可删；内置技能随安装提供、只读，勾选后仍需打开「包含内置技能目录」才生效。",
       "section.delivery": "交付",
       "section.deliveryHint": "不写清楚，结果只留在对话里。",
       "section.exec": "执行方式",
@@ -204,14 +208,14 @@ window.__ModuleLoader__.load({
       "section.gates": "门禁",
       "section.gatesHint": "权限、审批、循环卫生与上下文预算。",
       "section.mcp": "MCP 连接",
-      "section.mcpHint": "引用 mcp-manager 已登记的服务，不在这里配命令和密钥。",
+      "section.mcpHint": "自定义 MCP 在能力资产登记，插件带来的 MCP 在插件页配置；这里只挑已登记的。",
       "section.out": "产物怎么交、交到哪、出事时谁来兜底。",
       "section.runtime": "运行配置",
       "section.runtimeHint": "模型固定与否，决定成本与稳定性。",
       "section.skillPick": "从能力资产引用",
       "section.task": "先写清「做完的样子」，再谈怎么跑。",
       "section.tools": "内置工具",
-      "section.toolsHint": "勾选即插入对应插件行。pwsh/bash 按当前平台互斥。",
+      "section.toolsHint": "勾选即插入对应插件行。pwsh/bash 按当前平台互斥；MCP 服务器挂载后，它带的工具才会出现在会话里。",
       "skills.clear": "清空",
       "skills.empty": "能力资产里还没有技能。",
       "skills.emptyHint": "能力资产为空：在 {dir} 下建 <name>/SKILL.md，或在能力资产里新建一个。",
@@ -427,10 +431,10 @@ window.__ModuleLoader__.load({
       "list.useTitle": "Start a new task with this agent",
       "list.view": "View agent →",
       "mcp.configured": " · configured",
-      "mcp.groupBuiltin": "Built-in MCP",
+      "mcp.groupBuiltin": "MCP from plugins",
       "mcp.groupCustom": "Custom MCP",
-      "mcp.builtinNote": "Built-in MCP is registered by connector plugins; configuration and authorization live on the Plugins page, so they are not listed here.",
-      "mcp.builtinEntryTitle": "Built-in MCP comes from connector plugins",
+      "mcp.builtinNote": "Registered by connector plugins; configuration, authorization and enablement all happen on the Plugins page, so only the entry is shown here.",
+      "mcp.builtinEntryTitle": "MCP from plugins is configured on the Plugins page",
       "mcp.builtinEntryDesc": "{n} built-in services registered: {names}. Authorization, enablement and accounts are handled in the Connectors group on the Plugins page; they cannot be mounted on one agent here.",
       "mcp.builtinEntryEmpty": "No plugin has registered a built-in MCP server on this machine. Install a connector such as Notion or Tencent Docs from the Connectors group on the Plugins page and authorize it there.",
       "mcp.builtinEntryAction": "Open the Plugins page",
@@ -438,6 +442,7 @@ window.__ModuleLoader__.load({
       "mcp.builtinLocked": "Built-in MCP belongs to its plugin and cannot be mounted on this agent alone",
       "mcp.customEmpty": "No custom MCP registered yet.",
       "mcp.customEmptyHint": "Create one on the capability assets MCP tab and it shows up here.",
+      "mcp.openAssets": "Open capability assets",
       "mcp.sharedNoPick": "Shared mode keeps the mcp-manager mount; the picks below only apply in “this agent only”.",
       "mcp.empty": "mcp-manager has no server registered yet.",
       "mcp.status": "Status {status}{configured}",
@@ -471,7 +476,10 @@ window.__ModuleLoader__.load({
       "page.title": "Agents",
       "section.archive": "Archiving",
       "section.archiveHint": "Off leaves deliverables in the local workspace only.",
-      "section.caps": "Skills and MCP are both referenced from capability assets; nothing is created here.",
+      "section.caps": "Skills and MCP are referenced from capability assets: skills are custom or built-in, MCP is custom or plugin-provided. Nothing is created here.",
+      "caps.openAssets": "Open capability assets",
+      "caps.skillsTitle": "Skills",
+      "caps.skillsHint": "Custom skills stay editable; built-in skills ship with the install and stay read-only, and picking one still needs “Include built-in skill roots”.",
       "section.delivery": "Delivery",
       "section.deliveryHint": "Without this, results stay in the conversation.",
       "section.exec": "Execution",
@@ -479,14 +487,14 @@ window.__ModuleLoader__.load({
       "section.gates": "Gates",
       "section.gatesHint": "Permission, approval, loop hygiene and context budget.",
       "section.mcp": "MCP connections",
-      "section.mcpHint": "References services already registered in mcp-manager; commands and secrets are not configured here.",
+      "section.mcpHint": "Custom MCP is registered in capability assets and plugin-provided MCP is configured on the Plugins page; only registered servers are picked here.",
       "section.out": "How deliverables are handed over, where they land, and who catches failures.",
       "section.runtime": "Runtime",
       "section.runtimeHint": "A fixed model decides cost and stability.",
       "section.skillPick": "Pick from capability assets",
       "section.task": "Write down what \"done\" looks like before deciding how to run it.",
       "section.tools": "Built-in tools",
-      "section.toolsHint": "Checking a row inserts its plugin line. pwsh and bash are mutually exclusive by platform.",
+      "section.toolsHint": "Checking a row inserts its plugin line. pwsh and bash are mutually exclusive by platform; an MCP server's tools only appear once that server is mounted.",
       "skills.clear": "Clear",
       "skills.empty": "Capability assets have no skills yet.",
       "skills.emptyHint": "Capability assets are empty: create <name>/SKILL.md under {dir}, or add one there.",
@@ -1010,7 +1018,7 @@ window.__ModuleLoader__.load({
 
     function EditorView({
       draft, setDraft, meta, others, savedAt, busy, banner, onCloseBanner, tab, setTab, onBack, onSave,
-      onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote, openPlugins,
+      onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote, openPlugins, openCapabilities,
     }) {
       const builtinSkillIds = ((meta && meta.skills) || [])
         .filter(item => item.source === 'builtin')
@@ -1485,6 +1493,25 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'ags-panel' },
+                  h(
+                    'div',
+                    { className: 'ags-panel-head' },
+                    h(
+                      'div',
+                      null,
+                      h('h3', null, t('caps.skillsTitle')),
+                      h('div', { className: 'ags-panel-hint' }, t('caps.skillsHint')),
+                    ),
+                    h(
+                      'span',
+                      { className: 'ags-label-links' },
+                      h('button', {
+                        type: 'button',
+                        className: 'ags-label-link',
+                        onClick: () => { if (typeof openCapabilities === 'function') openCapabilities(); },
+                      }, t('caps.openAssets')),
+                    ),
+                  ),
                   h(SwitchRow, {
                     checked: draft.skills.enabled,
                     onChange: value => patchSection('skills', { enabled: value }),
@@ -1594,8 +1621,25 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'ags-panel' },
-                  h('h3', null, t('section.mcp')),
-                  h('div', { className: 'ags-panel-hint' }, t('section.mcpHint')),
+                  h(
+                    'div',
+                    { className: 'ags-panel-head' },
+                    h(
+                      'div',
+                      null,
+                      h('h3', null, t('section.mcp')),
+                      h('div', { className: 'ags-panel-hint' }, t('section.mcpHint')),
+                    ),
+                    h(
+                      'span',
+                      { className: 'ags-label-links' },
+                      h('button', {
+                        type: 'button',
+                        className: 'ags-label-link',
+                        onClick: () => { if (typeof openCapabilities === 'function') openCapabilities(); },
+                      }, t('mcp.openAssets')),
+                    ),
+                  ),
                   h(
                     Field,
                     { label: t('field.mcpMode'), hint: draft.mcp.mode === 'shared'
@@ -1911,7 +1955,7 @@ window.__ModuleLoader__.load({
     /** Survives remounts of the page so a tab switch never flashes the loading copy. */
     const cache = { data: null };
 
-    function AgentStudioPage({ startConversation, openPlugins, t: translate }) {
+    function AgentStudioPage({ startConversation, openPlugins, openCapabilities, t: translate }) {
       // The framework seat for the `agentStudio` namespace; rebound on every render so a locale
       // switch re-translates the whole subtree.
       if (translate) t = translate;
@@ -2102,6 +2146,7 @@ window.__ModuleLoader__.load({
             setMenuOpen,
             presetNote,
             openPlugins,
+            openCapabilities,
           }),
           toast ? h('div', { className: 'ags-toast', role: 'status' }, toast) : null,
         );
@@ -2238,6 +2283,9 @@ window.__ModuleLoader__.load({
 .ags-panel-dashed { border-style: dashed; border-color: var(--dsw-alias-border-l3); }
 .ags-panel h3 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
 .ags-panel-hint { font-size: 11.5px; color: var(--dsw-alias-label-secondary); margin-bottom: 10px; }
+.ags-panel-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.ags-panel-head > div { flex: 1; min-width: 0; }
+.ags-panel-head .ags-panel-hint { margin-bottom: 0; }
 
 .ags-field { margin-bottom: 14px; }
 .ags-field:last-child { margin-bottom: 0; }
@@ -2374,6 +2422,17 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
         }
       };
 
+      // Skills and custom MCP are registered on the capability-assets page (`skills.library`).
+      // The editor only picks from what is registered there, so it links back instead of
+      // offering create/edit controls it does not own.
+      const openCapabilities = () => {
+        try {
+          ctx.layout.selectPanel('skills.library');
+        } catch (error) {
+          console.warn('[agent-studio] the capability assets page could not be opened', error);
+        }
+      };
+
       // Two panel keys, one component. `domains.agents` shadows the read-only preset browser
       // shipped by @local/dsh-sidebar-domains (lower priority renders inside a keyed cell), so
       // the sidebar entry for agents lands on this page; `agents.studio` stays as a direct key for
@@ -2383,7 +2442,7 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
         key,
         priority,
         locale: NS,
-        inject: () => ({ startConversation, openPlugins }),
+        inject: () => ({ startConversation, openPlugins, openCapabilities }),
       }, AgentStudioPage));
       registerPage(SHADOW_KEY, -1);
       registerPage(MAIN_KEY, 0);
