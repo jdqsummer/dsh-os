@@ -153,15 +153,7 @@ window.__ModuleLoader__.load({
       "list.view": "查看智能体 →",
       "mcp.configured": " · 已配置",
       "mcp.empty": "mcp-manager 里还没有登记服务器。",
-      "mcp.groupBuiltin": "插件提供的 MCP",
       "mcp.groupCustom": "自定义 MCP",
-      "mcp.builtinNote": "由连接器插件注册，配置、授权与启停都在插件页完成；本页只给入口，不逐条列出。",
-      "mcp.builtinEntryTitle": "插件带来的 MCP 在插件页配置",
-      "mcp.builtinEntryDesc": "已登记 {n} 个内置服务：{names}。授权、启停与账号统一在插件页的「连接器」分组里完成，本页不提供单独挂载。",
-      "mcp.builtinEntryEmpty": "本机还没有插件注册内置 MCP。到插件页的「连接器」分组安装 Notion、腾讯文档这类连接器并完成授权即可。",
-      "mcp.builtinEntryAction": "去插件页配置",
-      "mcp.badgeBuiltin": "内置",
-      "mcp.builtinLocked": "内置 MCP 归属插件，不能单独挂到本智能体",
       "mcp.customEmpty": "自定义 MCP 还没有登记。",
       "mcp.customEmptyHint": "到能力资产的 MCP 页新建一个，这里会同步出现。",
       "mcp.openAssets": "去能力资产配置",
@@ -197,7 +189,7 @@ window.__ModuleLoader__.load({
       "page.title": "智能体",
       "section.archive": "归档",
       "section.archiveHint": "不开归档，产物只留在本地工作区。",
-      "section.caps": "技能与 MCP 都从能力资产引用：技能分自定义与内置，MCP 分自定义与插件提供，这里只挑不建。",
+      "section.caps": "技能与 MCP 都从能力资产引用：技能分自定义与内置，MCP 只挑自定义的；插件带来的连接器在插件页配好即全局可用，这里不用挂。",
       "caps.openAssets": "去能力资产管理",
       "caps.skillsTitle": "技能",
       "caps.skillsHint": "自定义技能可改可删；内置技能随安装提供、只读，勾选后仍需打开「包含内置技能目录」才生效。",
@@ -208,7 +200,7 @@ window.__ModuleLoader__.load({
       "section.gates": "门禁",
       "section.gatesHint": "权限、审批、循环卫生与上下文预算。",
       "section.mcp": "MCP 连接",
-      "section.mcpHint": "自定义 MCP 在能力资产登记，插件带来的 MCP 在插件页配置；这里只挑已登记的。",
+      "section.mcpHint": "自定义 MCP 在能力资产登记后在这里挑；插件带来的连接器授权后对所有智能体全局生效，不需要在这里挂载。",
       "section.out": "产物怎么交、交到哪、出事时谁来兜底。",
       "section.runtime": "运行配置",
       "section.runtimeHint": "模型固定与否，决定成本与稳定性。",
@@ -431,15 +423,7 @@ window.__ModuleLoader__.load({
       "list.useTitle": "Start a new task with this agent",
       "list.view": "View agent →",
       "mcp.configured": " · configured",
-      "mcp.groupBuiltin": "MCP from plugins",
       "mcp.groupCustom": "Custom MCP",
-      "mcp.builtinNote": "Registered by connector plugins; configuration, authorization and enablement all happen on the Plugins page, so only the entry is shown here.",
-      "mcp.builtinEntryTitle": "MCP from plugins is configured on the Plugins page",
-      "mcp.builtinEntryDesc": "{n} built-in services registered: {names}. Authorization, enablement and accounts are handled in the Connectors group on the Plugins page; they cannot be mounted on one agent here.",
-      "mcp.builtinEntryEmpty": "No plugin has registered a built-in MCP server on this machine. Install a connector such as Notion or Tencent Docs from the Connectors group on the Plugins page and authorize it there.",
-      "mcp.builtinEntryAction": "Open the Plugins page",
-      "mcp.badgeBuiltin": "built-in",
-      "mcp.builtinLocked": "Built-in MCP belongs to its plugin and cannot be mounted on this agent alone",
       "mcp.customEmpty": "No custom MCP registered yet.",
       "mcp.customEmptyHint": "Create one on the capability assets MCP tab and it shows up here.",
       "mcp.openAssets": "Open capability assets",
@@ -476,7 +460,7 @@ window.__ModuleLoader__.load({
       "page.title": "Agents",
       "section.archive": "Archiving",
       "section.archiveHint": "Off leaves deliverables in the local workspace only.",
-      "section.caps": "Skills and MCP are referenced from capability assets: skills are custom or built-in, MCP is custom or plugin-provided. Nothing is created here.",
+      "section.caps": "Skills and MCP are referenced from capability assets: skills are custom or built-in, and only custom MCP is picked here. Connectors authorized on the Plugins page are already global, so nothing is mounted per agent.",
       "caps.openAssets": "Open capability assets",
       "caps.skillsTitle": "Skills",
       "caps.skillsHint": "Custom skills stay editable; built-in skills ship with the install and stay read-only, and picking one still needs “Include built-in skill roots”.",
@@ -487,7 +471,7 @@ window.__ModuleLoader__.load({
       "section.gates": "Gates",
       "section.gatesHint": "Permission, approval, loop hygiene and context budget.",
       "section.mcp": "MCP connections",
-      "section.mcpHint": "Custom MCP is registered in capability assets and plugin-provided MCP is configured on the Plugins page; only registered servers are picked here.",
+      "section.mcpHint": "Custom MCP is registered in capability assets and picked here; connectors authorized on the Plugins page are global to every agent and need no mounting here.",
       "section.out": "How deliverables are handed over, where they land, and who catches failures.",
       "section.runtime": "Runtime",
       "section.runtimeHint": "A fixed model decides cost and stability.",
@@ -1018,7 +1002,7 @@ window.__ModuleLoader__.load({
 
     function EditorView({
       draft, setDraft, meta, others, savedAt, busy, banner, onCloseBanner, tab, setTab, onBack, onSave,
-      onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote, openPlugins, openCapabilities,
+      onDelete, onDuplicate, onUse, menuOpen, setMenuOpen, presetNote, openCapabilities,
     }) {
       const builtinSkillIds = ((meta && meta.skills) || [])
         .filter(item => item.source === 'builtin')
@@ -1050,7 +1034,8 @@ window.__ModuleLoader__.load({
       const customSkills = skills.filter(item => item.source !== 'builtin');
       const builtinSkills = skills.filter(item => item.source === 'builtin');
       const customMcps = mcps.filter(item => item.kind !== 'builtin');
-      const builtinMcps = mcps.filter(item => item.kind === 'builtin');
+      // Plugin-provided MCP servers are global: a connector authorized on the Plugins page is
+      // already available to every agent, so the editor never mounts or lists them.
       const customSkillDir = (meta && meta.skillDirs && meta.skillDirs.custom) || '~/.dsh/skills';
       // Shared mode rides the global mcp-manager mount, so per-agent picks have no effect there.
       const mcpPickable = draft.mcp.mode === 'dedicated';
@@ -1680,37 +1665,6 @@ window.__ModuleLoader__.load({
                         }),
                       }),
                     ),
-                    h(
-                      'section',
-                      { key: 'builtin', className: 'ags-pick-group' },
-                      h(
-                        'div',
-                        { className: 'ags-group-head' },
-                        h('span', { className: 'ags-group-title' }, t('mcp.groupBuiltin')),
-                        h('span', { className: 'ags-group-count' }, String(builtinMcps.length)),
-                      ),
-                      h('div', { className: 'ags-group-note' }, t('mcp.builtinNote')),
-                      h(
-                        'div',
-                        { className: 'ags-connector-entry' },
-                        h(
-                          'div',
-                          { className: 'ags-connector-body' },
-                          h('h4', null, t('mcp.builtinEntryTitle')),
-                          h('p', null, builtinMcps.length === 0
-                            ? t('mcp.builtinEntryEmpty')
-                            : t('mcp.builtinEntryDesc', {
-                              n: builtinMcps.length,
-                              names: builtinMcps.map(server => server.name).join(' · '),
-                            })),
-                        ),
-                        h('button', {
-                          type: 'button',
-                          className: 'ags-btn ags-btn-primary ags-connector-action',
-                          onClick: () => { if (typeof openPlugins === 'function') openPlugins(); },
-                        }, t('mcp.builtinEntryAction')),
-                      ),
-                    ),
                   ),
                 ),
                 h(
@@ -1955,7 +1909,7 @@ window.__ModuleLoader__.load({
     /** Survives remounts of the page so a tab switch never flashes the loading copy. */
     const cache = { data: null };
 
-    function AgentStudioPage({ startConversation, openPlugins, openCapabilities, t: translate }) {
+    function AgentStudioPage({ startConversation, openCapabilities, t: translate }) {
       // The framework seat for the `agentStudio` namespace; rebound on every render so a locale
       // switch re-translates the whole subtree.
       if (translate) t = translate;
@@ -2145,7 +2099,6 @@ window.__ModuleLoader__.load({
             menuOpen,
             setMenuOpen,
             presetNote,
-            openPlugins,
             openCapabilities,
           }),
           toast ? h('div', { className: 'ags-toast', role: 'status' }, toast) : null,
@@ -2357,13 +2310,6 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
 .ags-pick[data-off="true"]:hover { border-color: var(--dsw-alias-border-l3); }
 .ags-inline-note { margin: 8px 0 10px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-1); font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 
-/* Built-in MCP entry: one surface pointing at the Plugins page instead of read-only rows. */
-.ags-connector-entry { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); }
-.ags-connector-body { flex: 1 1 260px; min-width: 0; }
-.ags-connector-body h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
-.ags-connector-body p { margin: 0; font-size: 11px; line-height: 1.65; color: var(--dsw-alias-label-secondary); }
-.ags-connector-action { flex: 0 0 auto; }
-
 .ags-path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; padding: 8px 10px; border-radius: 9px; border: 1px dashed var(--dsw-alias-border-l3); background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-secondary); word-break: break-all; }
 
 .ags-chips { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -2411,17 +2357,6 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
         }
       };
 
-      // Built-in MCP entries belong to connector plugins: they are authorized and toggled on the
-      // Plugins page (`panel` key `plugins`), which is also where each connector shows its account
-      // card, so the editor points there instead of listing rows it cannot touch.
-      const openPlugins = () => {
-        try {
-          ctx.layout.selectPanel('plugins');
-        } catch (error) {
-          console.warn('[agent-studio] the plugins page could not be opened', error);
-        }
-      };
-
       // Skills and custom MCP are registered on the capability-assets page (`skills.library`).
       // The editor only picks from what is registered there, so it links back instead of
       // offering create/edit controls it does not own.
@@ -2442,7 +2377,7 @@ textarea.ags-input { resize: vertical; min-height: 62px; }
         key,
         priority,
         locale: NS,
-        inject: () => ({ startConversation, openPlugins, openCapabilities }),
+        inject: () => ({ startConversation, openCapabilities }),
       }, AgentStudioPage));
       registerPage(SHADOW_KEY, -1);
       registerPage(MAIN_KEY, 0);
